@@ -87,6 +87,7 @@ test('with an Admin and no session, Login shows and Create first Admin is unreac
   await renderRouter('./src/app', { initialUrl: '/create-admin' });
   expect(await screen.findByRole('button', { name: 'Log in' })).toBeTruthy();
   expect(screen.queryByText('Create first Admin')).toBeNull();
+  expect(screen.getByText('© 2026 Keiphil Guimba')).toBeTruthy();
 });
 
 test('wrong login shows "Incorrect username or password"', async () => {

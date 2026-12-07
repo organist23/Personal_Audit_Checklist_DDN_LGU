@@ -42,6 +42,9 @@ export default function Login() {
         <TextField label="Password" value={password} onChangeText={setPassword} secureTextEntry onSubmitEditing={submit} />
         <Button label="Log in" onPress={submit} loading={busy} />
         <Button label="Forgot password?" variant="ghost" onPress={() => router.push('/forgot-password')} style={{ marginTop: theme.space[3] }} />
+        <Text style={{ marginTop: 'auto', paddingTop: theme.space[4], textAlign: 'center', fontFamily: theme.font.regular, fontSize: theme.size.sm, color: theme.color.mutedForeground }}>
+          © 2026 Keiphil Guimba
+        </Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );
