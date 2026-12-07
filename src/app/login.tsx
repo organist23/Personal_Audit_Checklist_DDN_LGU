@@ -23,6 +23,8 @@ export default function Login() {
       const r = await login(db, username, password);
       if (!r.ok) return setError(r.error);
       await refresh();
+    } catch {
+      setError('Could not log in. Try again.');
     } finally {
       running.current = false;
       setBusy(false);

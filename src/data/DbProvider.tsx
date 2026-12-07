@@ -1,5 +1,5 @@
 import { openDatabaseAsync } from 'expo-sqlite';
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { ui } from '../ui/styles';
 import { theme } from '../ui/theme';
@@ -15,6 +15,8 @@ type Session = {
   pendingCode: string | null;
   setPendingCode: (code: string | null) => void;
   refresh: () => Promise<void>;
+  // True while a Checklist screen has unsaved marks.
+  unsaved: RefObject<boolean>;
 };
 
 const Ctx = createContext<Session | null>(null);
@@ -25,6 +27,7 @@ export function DbProvider({ children }: { children: ReactNode }) {
   const [admin, setAdmin] = useState<Admin | null>(null);
   const [pendingCode, setPendingCode] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const unsaved = useRef(false);
 
   const load = useCallback(async (d: Db) => {
     setHasAdmin(await hasAnyAdmin(d));
@@ -55,7 +58,7 @@ export function DbProvider({ children }: { children: ReactNode }) {
     );
   }
   return (
-    <Ctx.Provider value={{ db, hasAdmin, admin, pendingCode, setPendingCode, refresh: () => load(db) }}>{children}</Ctx.Provider>
+    <Ctx.Provider value={{ db, hasAdmin, admin, pendingCode, setPendingCode, refresh: () => load(db), unsaved }}>{children}</Ctx.Provider>
   );
 }
 

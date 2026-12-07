@@ -11,7 +11,7 @@ import { theme } from '../../../ui/theme';
 
 export default function ChecklistScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { db, admin } = useSession();
+  const { db, admin, unsaved } = useSession();
   const [checklist, setChecklist] = useState<Checklist | null>(null);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [dirty, setDirty] = useState(false);
@@ -20,16 +20,26 @@ export default function ChecklistScreen() {
   const [unmarkedOnly, setUnmarkedOnly] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
+  const [loadError, setLoadError] = useState('');
   const running = useRef(false);
   // Counts edits so a save only clears "unsaved" if nothing changed while it ran.
   const edits = useRef(0);
 
   useEffect(() => {
-    getChecklist(db, Number(id)).then((c) => {
-      setChecklist(c);
-      setEntries(c.entries);
-    });
+    getChecklist(db, Number(id))
+      .then((c) => {
+        setChecklist(c);
+        setEntries(c.entries);
+      })
+      .catch(() => setLoadError('Could not open this Checklist.'));
   }, [db, id]);
+
+  useEffect(() => {
+    unsaved.current = dirty;
+    return () => {
+      unsaved.current = false;
+    };
+  }, [dirty, unsaved]);
 
   usePreventRemove(dirty, ({ repeat }) => {
     Alert.alert('Discard changes?', 'Marks you have not saved will be lost.', [
@@ -87,14 +97,19 @@ export default function ChecklistScreen() {
 
   const visible = useMemo(() => {
     const q = search.trim().toUpperCase();
-    return entries.filter((e) => (!q || e.name.includes(q)) && (!unmarkedOnly || !e.mark));
-  }, [entries, search, unmarkedOnly]);
+    // Entries with an error always show, so the red card the message points to is on screen.
+    return entries.filter((e) => errors[e.id] || ((!q || e.name.includes(q)) && (!unmarkedOnly || !e.mark)));
+  }, [entries, search, unmarkedOnly, errors]);
   const marked = entries.filter((e) => e.mark).length;
 
   if (!checklist) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color={theme.color.accent} accessibilityLabel="Loading" />
+        {loadError ? (
+          <Text style={styles.empty} accessibilityLiveRegion="polite">{loadError}</Text>
+        ) : (
+          <ActivityIndicator color={theme.color.accent} accessibilityLabel="Loading" />
+        )}
       </View>
     );
   }

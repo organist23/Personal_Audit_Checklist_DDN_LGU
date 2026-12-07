@@ -11,6 +11,7 @@ export default function CreateAdmin() {
   const [form, setForm] = useState<AdminInput>({ fullName: '', username: '', password: '', confirm: '' });
   const [errors, setErrors] = useState<Partial<Record<keyof AdminInput, string>>>({});
   const [saving, setSaving] = useState(false);
+  const [failure, setFailure] = useState('');
   const busy = useRef(false);
   const set = (k: keyof AdminInput) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -18,11 +19,14 @@ export default function CreateAdmin() {
     if (busy.current) return;
     busy.current = true;
     setSaving(true);
+    setFailure('');
     try {
       const r = await createFirstAdmin(db, form);
       if (!r.ok) return setErrors(r.errors);
       setPendingCode(r.recoveryCode);
       await refresh();
+    } catch {
+      setFailure('Could not save. Try again.');
     } finally {
       busy.current = false;
       setSaving(false);
@@ -38,6 +42,7 @@ export default function CreateAdmin() {
         <TextField label="Username" value={form.username} onChangeText={set('username')} error={errors.username} />
         <TextField label="Password" value={form.password} onChangeText={set('password')} error={errors.password} secureTextEntry />
         <TextField label="Confirm password" value={form.confirm} onChangeText={set('confirm')} error={errors.confirm} secureTextEntry />
+        {!!failure && <Text style={ui.error} accessibilityLiveRegion="polite">{failure}</Text>}
         <Button label="Save" onPress={save} loading={saving} />
       </ScrollView>
     </KeyboardAvoidingView>

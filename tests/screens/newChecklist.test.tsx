@@ -58,3 +58,17 @@ test('an Office with no active Employees shows a message and opens nothing', asy
   expect(await screen.findByText('This Office has no active Employees')).toBeTruthy();
   expect(screen).toHavePathname('/checklists/new');
 });
+
+test('a storage error on Start checklist shows "Could not start the Checklist. Try again."', async () => {
+  await renderRouter('./src/app', { initialUrl: '/checklists/new' });
+  await user.press(await screen.findByRole('radio', { name: 'HRMO, 10 Employees' }));
+  mockDb.withTransactionAsync = () => Promise.reject(new Error('database is locked'));
+  await user.press(screen.getByRole('button', { name: 'Start checklist' }));
+  expect(await screen.findByText('Could not start the Checklist. Try again.')).toBeTruthy();
+});
+
+test('a storage error loading Offices shows "Could not load Offices."', async () => {
+  mockDb.getAllAsync = () => Promise.reject(new Error('database is locked'));
+  await renderRouter('./src/app', { initialUrl: '/checklists/new' });
+  expect(await screen.findByText('Could not load Offices.')).toBeTruthy();
+});

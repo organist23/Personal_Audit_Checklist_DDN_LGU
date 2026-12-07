@@ -71,6 +71,7 @@ export const EntryCard = memo(function EntryCard({ entry, error, onChange }: Pro
           );
         })}
       </View>
+      {!!error && <Text style={styles.error}>{error}</Text>}
 
       <View style={styles.marks}>
         {MARKS.map(({ mark, label }) => {
@@ -119,7 +120,6 @@ export const EntryCard = memo(function EntryCard({ entry, error, onChange }: Pro
           value={entry.remarks}
           onChangeText={(remarks) => set({ remarks })}
           autoCapitalize="sentences"
-          error={error}
         />
       </View>
     </View>
@@ -150,6 +150,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     justifyContent: 'center',
   },
+  error: { fontFamily: theme.font.regular, fontSize: theme.size.sm, color: theme.color.destructive, marginTop: 4 },
   small: { fontFamily: theme.font.regular, fontSize: 12, color: theme.color.mutedForeground },
   timeValue: { fontFamily: theme.font.bold, fontSize: theme.size.md, color: theme.color.foreground },
   marks: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: theme.space[2] },
