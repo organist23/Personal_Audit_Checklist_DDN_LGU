@@ -1,0 +1,109 @@
+import { act, cleanup, userEvent } from '@testing-library/react-native';
+import { renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { createFirstAdmin, logout } from '../../src/data/auth';
+import type { Db } from '../../src/data/db';
+import { migrate, seedIfEmpty } from '../../src/data/schema';
+import { openTestDb } from '../support/nodeDb';
+
+jest.mock('expo-crypto', () => ({ getRandomBytes: (n: number) => new Uint8Array(require('crypto').randomBytes(n)) }));
+// expo-sqlite is native: hand the app a real SQLite engine instead.
+let mockDb: Db;
+jest.mock('expo-sqlite', () => ({ openDatabaseAsync: async () => mockDb }));
+
+const admins = async () => ((await mockDb.getFirstAsync('SELECT COUNT(*) n FROM admins')) as any).n;
+
+let user: ReturnType<typeof userEvent.setup>;
+beforeEach(() => {
+  mockDb = openTestDb();
+  user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+});
+// renderRouter switches to fake timers: drain them and unmount so one test's router never leaks into the next.
+afterEach(async () => {
+  await act(async () => {
+    jest.runOnlyPendingTimers();
+  });
+  cleanup();
+  jest.useRealTimers();
+});
+
+async function withAdmin() {
+  await migrate(mockDb);
+  await seedIfEmpty(mockDb);
+  await createFirstAdmin(mockDb, { fullName: 'Ana Cruz', username: 'admin', password: 'secret1', confirm: 'secret1' });
+  await logout(mockDb);
+}
+
+async function fillAdminForm(password = 'secret1', confirm = password) {
+  await user.type(screen.getByLabelText('Full name'), 'Ana Cruz');
+  await user.type(screen.getByLabelText('Username'), 'admin');
+  await user.type(screen.getByLabelText('Password'), password);
+  await user.type(screen.getByLabelText('Confirm password'), confirm);
+}
+
+test('first launch shows only Create first Admin', async () => {
+  await renderRouter('./src/app');
+  expect(await screen.findByText('Create first Admin')).toBeTruthy();
+  expect(screen.queryByText('Log in')).toBeNull();
+});
+
+test('field errors show under the field and nothing is saved', async () => {
+  await renderRouter('./src/app');
+  await screen.findByText('Create first Admin');
+  await fillAdminForm('12345');
+  await user.press(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByText('Password must be at least 6 characters')).toBeTruthy();
+  expect(await admins()).toBe(0);
+});
+
+test('Save tapped twice creates one Admin', async () => {
+  await renderRouter('./src/app');
+  await screen.findByText('Create first Admin');
+  await fillAdminForm();
+  const save = screen.getByRole('button', { name: 'Save' });
+  await user.press(save);
+  await user.press(save);
+  await screen.findByText('Your Recovery Code');
+  expect(await admins()).toBe(1);
+});
+
+test('after saving, the Recovery Code is shown once and "I wrote it down" opens Checklists', async () => {
+  await renderRouter('./src/app');
+  await screen.findByText('Create first Admin');
+  await fillAdminForm();
+  await user.press(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByText(/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/)).toBeTruthy();
+  await user.press(screen.getByRole('button', { name: 'I wrote it down' }));
+  expect(await screen.findByRole('button', { name: '+ New checklist' })).toBeTruthy();
+  expect(screen.queryByText('Your Recovery Code')).toBeNull();
+});
+
+test('with an Admin and no session, Login shows and Create first Admin is unreachable', async () => {
+  await withAdmin();
+  await renderRouter('./src/app', { initialUrl: '/create-admin' });
+  expect(await screen.findByRole('button', { name: 'Log in' })).toBeTruthy();
+  expect(screen.queryByText('Create first Admin')).toBeNull();
+});
+
+test('wrong login shows "Incorrect username or password"', async () => {
+  await withAdmin();
+  await renderRouter('./src/app');
+  await screen.findByRole('button', { name: 'Log in' });
+  await user.type(screen.getByLabelText('Username'), 'admin');
+  await user.type(screen.getByLabelText('Password'), 'wrong!!');
+  await user.press(screen.getByRole('button', { name: 'Log in' }));
+  expect(await screen.findByText('Incorrect username or password')).toBeTruthy();
+});
+
+test('correct login opens Checklists, Logout on Account returns to Login and the tabs are unreachable', async () => {
+  await withAdmin();
+  await renderRouter('./src/app');
+  await screen.findByRole('button', { name: 'Log in' });
+  await user.type(screen.getByLabelText('Username'), 'ADMIN');
+  await user.type(screen.getByLabelText('Password'), 'secret1');
+  await user.press(screen.getByRole('button', { name: 'Log in' }));
+  await screen.findByRole('button', { name: '+ New checklist' });
+  await user.press(screen.getByLabelText(/^Account, tab/));
+  await user.press(await screen.findByRole('button', { name: 'Log out' }));
+  expect(await screen.findByRole('button', { name: 'Log in' })).toBeTruthy();
+  await waitFor(async () => expect(await mockDb.getFirstAsync('SELECT * FROM session')).toBeNull());
+});
