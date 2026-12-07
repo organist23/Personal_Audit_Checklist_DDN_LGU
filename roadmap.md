@@ -57,9 +57,13 @@ Covers US-11, US-12, US-13, US-15.
 
 ## Part two — Administration
 
-### Phase 3 — Admin accounts and Forgot Password NEXT
+### Phase 3 — Admin accounts and Forgot Password DONE
 
-Picked up from Phase 0: if the app is killed while the Recovery Code screen shows, that code is never shown again (user decision 2026-12-07).
+Merged 2026-12-07: db9d48b (PR #5).
+Verified: `npm test` 172/172, typecheck clean, Android bundle exports. The user ran US-1 (with the lost-code steps), US-2, US-3, US-4, CW-3, and an upgrade check on existing Phase 2 data in Expo Go, all pass. US-9 to US-16, CW-1, CW-2 were not rerun by the user's choice (`docs/test-results/PHASE-3-TEST-RESULTS.md`).
+Shipped as: schema version 2 (`admins.recovery_pending`), `src/data/auth.ts` (recoverPassword, createAdmin, listAdmins, resetPassword, changePassword, setArchived, reissueRecoveryCode, confirmRecoveryCode), `PendingCode` and `confirmCode` in `DbProvider`, the Forgot password screen (`forgot-password.tsx`), the Recovery Code screen for yourself or another Admin, and the Account tab stack (`account/index.tsx`, `new-admin.tsx`, `reset-password.tsx`, `change-password.tsx`).
+Picked up from Phase 0: if the app is killed while the Recovery Code screen shows, that code is never shown again (user decision 2026-12-07). Fixed: the next session shows a new code.
+Conventions later phases inherit: a new schema version is a `V<n>` block in `schema.ts`, run in a transaction when `user_version < n`. Anything that shows a Recovery Code goes through `setPendingCode`, which closes the tabs, so it warns first when `unsaved.current` is true. Tests that create an Admin and skip the code screen set `recovery_pending = 0`.
 
 Lets more HR staff log in and recover access, once the single-Admin flow works.
 Covers US-3, US-4.
@@ -69,7 +73,7 @@ Covers US-3, US-4.
 
 **Done when:** a locked-out Admin regains access with the Recovery Code, the spent code is rejected, and the last active Admin cannot be archived. System spec CW-3 passes.
 
-### Phase 4 — Manage Offices, Employment Statuses, and Employees LATER
+### Phase 4 — Manage Offices, Employment Statuses, and Employees NEXT
 
 Replaces the fixed starting data with Admin-managed lists.
 Covers US-6, US-7, US-8.
