@@ -39,7 +39,12 @@ Covers US-14, US-16.
 
 Deliberately not built, and why: all-Offices workbook, because Phase 2 owns US-15.
 
-### Phase 2 — Dashboard and Checklist history NEXT
+### Phase 2 — Dashboard and Checklist history DONE
+
+Merged 2026-12-07: ad000ec (PR #4).
+Verified: `npm test` 143/143, typecheck clean, Android bundle exports. The user ran the full semi-manual E2E set (tracer, US-1, US-2, US-9, US-10, US-11, US-12, US-13, US-14, US-15, US-16, CW-1, CW-2) in Expo Go, all pass, and reran US-11, US-13, US-15 after the review fixes (`docs/test-results/PHASE-2-TEST-RESULTS.md`).
+Shipped as: `src/data/dashboard.ts` (dashboard, dashboardNames, listStatuses), `src/data/checklists.ts` (listChecklists, moveChecklist, deleteChecklist, latestChecklists), `src/export/sheet.ts` (workbookXlsx, allOfficesHtml, tabNames), `src/export/files.ts` (writeAllXlsx, writeAllPdf), `src/time.ts` (formatDay, toYmd, toHm), `src/ui/OptionSheet.tsx`, `src/ui/counts.ts`, the Dashboard tab (`dashboard/index.tsx`, `dashboard/names.tsx`), the Checklists list (`checklists/index.tsx`), and move and delete on the Checklist screen (`checklists/[id].tsx`). Login now lands on the Dashboard.
+Conventions later phases inherit: "latest Checklist" of an Office on a date is the one with the greatest time. Pickers turn dates into stored text with `toYmd` and `toHm`. Excel tab names go through `tabNames`. A move counts as an edit and sets edited by / at. Office filters use `OptionSheet`.
 
 Adds the at-a-glance view and access to past Checklists once Checklists exist to count.
 Covers US-11, US-12, US-13, US-15.
@@ -52,7 +57,9 @@ Covers US-11, US-12, US-13, US-15.
 
 ## Part two — Administration
 
-### Phase 3 — Admin accounts and Forgot Password LATER
+### Phase 3 — Admin accounts and Forgot Password NEXT
+
+Picked up from Phase 0: if the app is killed while the Recovery Code screen shows, that code is never shown again (user decision 2026-12-07).
 
 Lets more HR staff log in and recover access, once the single-Admin flow works.
 Covers US-3, US-4.
