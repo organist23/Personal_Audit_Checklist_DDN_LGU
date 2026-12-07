@@ -29,19 +29,21 @@ export function EmployeeList({ archived }: { archived: boolean }) {
   const [deleteError, setDeleteError] = useState('');
   const running = useRef(false);
 
-  const load = useCallback(
-    () =>
-      Promise.all([listEmployees(db, archived), listItems(db, 'offices', false), listItems(db, 'employment_statuses', false)])
+  // Only the latest load is shown, so a quick Active/Archived switch never shows the other view's rows.
+  const latest = useRef(0);
+  const load = useCallback(() => {
+    const n = ++latest.current;
+    return Promise.all([listEmployees(db, archived), listItems(db, 'offices', false), listItems(db, 'employment_statuses', false)])
         .then(([e, o, s]) => {
+          if (n !== latest.current) return;
           setRows(e);
           setOffices([{ id: null, label: 'All' }, ...o.map((x) => ({ id: x.id, label: x.name }))]);
           setStatuses([{ id: null, label: 'All' }, ...s.map((x) => ({ id: x.id, label: x.name }))]);
           if (officeId !== null && !o.some((x) => x.id === officeId)) setOfficeId(null);
           if (statusId !== null && !s.some((x) => x.id === statusId)) setStatusId(null);
         })
-        .catch(() => setError('Could not load the Employees.')),
-    [db, archived, officeId, statusId],
-  );
+        .catch(() => n === latest.current && setError('Could not load the Employees.'));
+  }, [db, archived, officeId, statusId]);
   useFocusEffect(
     useCallback(() => {
       setError('');

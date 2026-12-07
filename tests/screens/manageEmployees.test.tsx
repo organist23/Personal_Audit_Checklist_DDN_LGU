@@ -149,3 +149,11 @@ test('Delete permanently on an Employee on no Checklist needs the typed last nam
   expect(await screen.findByText('No archived Employees.')).toBeTruthy();
   expect(await mockDb.getFirstAsync("SELECT 1 FROM employees WHERE last = 'ESTRADA' AND first = 'JOANNE'")).toBeNull();
 });
+
+test('Edit for an Employee that cannot be found says so and cannot save a new one', async () => {
+  const before = await mockDb.getFirstAsync('SELECT COUNT(*) AS n FROM employees');
+  await renderRouter('./src/app', { initialUrl: '/manage/employee?id=99999' });
+  expect(await screen.findByText('Could not find this Employee.')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Save' }).props.accessibilityState.disabled).toBe(true);
+  expect(await mockDb.getFirstAsync('SELECT COUNT(*) AS n FROM employees')).toEqual(before);
+});

@@ -24,6 +24,8 @@ export default function Employee() {
   const [errors, setErrors] = useState<Errors>({});
   const [failure, setFailure] = useState('');
   const [saving, setSaving] = useState(false);
+  // An edit saves only after its Employee has loaded, so a failed load never turns into a new Employee.
+  const [loaded, setLoaded] = useState(!id);
   const busy = useRef(false);
   const set = (k: 'last' | 'first' | 'middle' | 'ext' | 'position') => (v: string) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -35,6 +37,7 @@ export default function Employee() {
         id ? Promise.all([listEmployees(db, false), listEmployees(db, true)]).then(([a, b]) => [...a, ...b]) : [],
       ]);
       const e = all.find((r) => r.id === id);
+      if (id && !e) return setFailure('Could not find this Employee.');
       const officeOptions: Option[] = o.map((x) => ({ id: x.id, label: x.name }));
       const statusOptions: Option[] = s.map((x) => ({ id: x.id, label: x.name }));
       if (e) {
@@ -45,11 +48,12 @@ export default function Employee() {
       }
       setOffices(officeOptions);
       setStatuses(statusOptions);
+      setLoaded(true);
     })().catch(() => setFailure('Could not load. Try again.'));
   }, [db, id]);
 
   async function save() {
-    if (busy.current) return;
+    if (busy.current || !loaded) return;
     busy.current = true;
     setSaving(true);
     setFailure('');
@@ -87,7 +91,7 @@ export default function Employee() {
         {!!errors.statusId && <Text style={styles.error}>{errors.statusId}</Text>}
         <TextField label="Position (optional)" value={form.position} onChangeText={set('position')} style={styles.picker} />
         {!!failure && <Text style={ui.error} accessibilityLiveRegion="polite">{failure}</Text>}
-        <Button label="Save" onPress={save} loading={saving} />
+        <Button label="Save" onPress={save} loading={saving} disabled={!loaded} />
       </ScrollView>
       <OptionSheet
         visible={picking !== null}

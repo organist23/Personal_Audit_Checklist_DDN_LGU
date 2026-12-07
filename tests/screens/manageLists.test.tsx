@@ -127,6 +127,28 @@ describe('Offices', () => {
   });
 });
 
+describe('Active and Archived', () => {
+  test('switching back to Active before the Archived list loads shows only active Offices', async () => {
+    const r = await saveItem(mockDb, 'offices', { name: 'DTI Annex' });
+    if (!r.ok) throw new Error(r.error);
+    await setItemArchived(mockDb, 'offices', r.id, true);
+    await open('Offices');
+    // Hold the Archived query until after Active is tapped, so it returns last.
+    let release!: () => void;
+    const gate = new Promise<void>((res) => (release = res));
+    const getAll = mockDb.getAllAsync.bind(mockDb);
+    jest.spyOn(mockDb, 'getAllAsync').mockImplementationOnce(async (...args: any[]) => {
+      await gate;
+      return (getAll as any)(...args);
+    });
+    await press('Archived');
+    await press('Active');
+    await act(async () => release());
+    expect(await screen.findByTestId('item-HRMO')).toBeTruthy();
+    expect(screen.queryByTestId('item-DTI Annex')).toBeNull();
+  });
+});
+
 describe('Employment Statuses', () => {
   test('Move down reorders the list, and the first Status cannot move up', async () => {
     await open('Statuses');

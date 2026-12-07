@@ -27,13 +27,14 @@ export function ItemList({ table, archived }: { table: ListTable; archived: bool
   const [deleteError, setDeleteError] = useState('');
   const running = useRef(false);
 
-  const load = useCallback(
-    () =>
-      listItems(db, table, archived)
-        .then(setItems)
-        .catch(() => setError('Could not load the list.')),
-    [db, table, archived],
-  );
+  // Only the latest load is shown, so a quick Active/Archived switch never shows the other view's rows.
+  const latest = useRef(0);
+  const load = useCallback(() => {
+    const n = ++latest.current;
+    return listItems(db, table, archived)
+      .then((r) => n === latest.current && setItems(r))
+      .catch(() => n === latest.current && setError('Could not load the list.'));
+  }, [db, table, archived]);
   useFocusEffect(
     useCallback(() => {
       setError('');
