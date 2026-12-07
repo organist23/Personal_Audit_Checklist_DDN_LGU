@@ -1,4 +1,4 @@
-import { act, cleanup, userEvent } from '@testing-library/react-native';
+import { act, cleanup, userEvent, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { Alert } from 'react-native';
@@ -63,6 +63,15 @@ test('each Entry shows the sheet columns in order', async () => {
     expect(btn(label, JOANNE)).toBeTruthy();
   }
   expect(screen.getByLabelText(`Remarks, ${JOANNE}`)).toBeTruthy();
+});
+
+test('mark buttons show short bold labels with no box or tick symbols, chosen or not', async () => {
+  await open();
+  await user.press(btn('Present ✓', JOANNE));
+  const shown = { 'Present ✓': 'P', 'Absent ✗': 'A', TO: 'TO', PLS: 'PLS', Leave: 'L', Offset: 'Off' };
+  for (const [label, text] of Object.entries(shown)) {
+    expect(within(btn(label, JOANNE)).getByText(text, { exact: true })).toBeTruthy();
+  }
 });
 
 test('choosing a mark selects only that mark and tapping it again clears it', async () => {

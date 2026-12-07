@@ -2,14 +2,14 @@
 
 Open the HRMO Checklist from US-9.
 
-1. JOANNE M. ESTRADA: tap "☐ Present ✓".
-   - Expect: it turns green with ☑. "1 of 10 marked".
+1. JOANNE M. ESTRADA: tap "P".
+   - Expect: the six buttons read P, A, TO, PLS, L, Off in large bold text, no ☐/☑/✓/✗. P fills green with white text. "1 of 10 marked".
 2. Tap "Late" under Late / Undertime.
    - Expect: Late highlighted.
 3. Tap "TO".
-   - Expect: TO blue ☑, Present back to ☐, Late cleared and greyed out.
-4. Tap "Present ✓" again, then "Late". Tap "Time In", pick 8:24 AM.
-5. RELITA M. BARAYA: tap "Leave", type Remarks "Sick leave, 2 days".
+   - Expect: TO fills blue, P back to white, Late cleared and greyed out.
+4. Tap "P" again, then "Late". Tap "Time In", pick 8:24 AM.
+5. RELITA M. BARAYA: tap "L", type Remarks "Sick leave, 2 days".
 6. Tap the phone's Back button.
    - Expect: "Discard changes?" dialog. Tap Cancel: still on the Checklist, marks intact.
 7. Type "banao" in Search name.
