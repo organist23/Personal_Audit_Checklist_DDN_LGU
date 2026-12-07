@@ -22,7 +22,12 @@ Covers US-1, US-2, US-5, US-9, US-10.
 
 Deliberately not built, and why: Forgot Password and other Admins, because Phase 3 owns them. Checklist list, Dashboard, export, because Phases 1–2 own them. Managing Offices, Statuses, and Employees, because Phase 4 owns it.
 
-### Phase 1 — Export, print, and share a Checklist NEXT
+### Phase 1 — Export, print, and share a Checklist DONE
+
+Merged 2026-12-07: 4649c14 (PR #3).
+Verified: `npm test` 97/97, typecheck clean. The user ran the full semi-manual E2E set (tracer, US-1, US-2, US-9, US-10, US-14, US-16, CW-2) in Expo Go, all pass, PDF after the fix in 3ac064e (`docs/test-results/PHASE-1-TEST-RESULTS.md`).
+Shipped as: `src/export/sheet.ts` (exportName, dailySummary, checklistXlsx, checklistHtml), `src/export/files.ts` (writeXlsx, writePdf, printFile, shareFile), and the "Export ▾" panel on the Checklist screen (`checklists/[id].tsx`).
+Conventions later phases inherit: exports are written to `Paths.cache` with `create({ overwrite: true })` then `write()`. Never move files from `printToFileAsync` in Expo Go; ask for `base64` instead. Export layout constants live in `sheet.ts` and US-15 reuses them for one tab per Office.
 
 Gives HR the sheet-format file they file and send, right after they can fill a Checklist.
 Covers US-14, US-16.
@@ -34,7 +39,7 @@ Covers US-14, US-16.
 
 Deliberately not built, and why: all-Offices workbook, because Phase 2 owns US-15.
 
-### Phase 2 — Dashboard and Checklist history LATER
+### Phase 2 — Dashboard and Checklist history NEXT
 
 Adds the at-a-glance view and access to past Checklists once Checklists exist to count.
 Covers US-11, US-12, US-13, US-15.
