@@ -7,6 +7,7 @@
 Merged 2026-12-07: b986a6d (PR #1 cf6b080, PR #2 b986a6d).
 Verified: `npm test` 74/74, typecheck clean. The user ran the semi-manual E2E scripts (tracer, US-1, US-2, US-9, US-10) and the review-fix recheck in Expo Go, all pass (`docs/test-results/PHASE-0-TEST-RESULTS.md`).
 Shipped as: first-Admin setup with Recovery Code, login and logout, 21 Offices and 407 Employees pre-loaded, New checklist, and the Checklist screen with Save.
+Changed 2026-12-07 (PR #7, 0e0a99f): starting Job Order Employees come from `LIST OF EMPLOYEES (JO,COS) JAN 2026.xlsx`, OCTOBER tab, with Position. Now 26 Offices and 402 Employees. Rebuild with `python -I scripts/build_seed.py "<attendance xlsx>" "<employee list xlsx>"`. Only new installs load it.
 Handed to Phase 3: if the app is killed while the Recovery Code screen shows, that code is never shown again (user decision 2026-12-07).
 Conventions later phases inherit: semi-manual E2E scripts in `tests/e2e/`, run by the user in Expo Go. The user's pass report is the visual approval (no screenshots). Tests run real SQL on `node:sqlite` via `tests/support/nodeDb.ts`. Screen tests press with `userEvent`. Writes go through `writeTx`. `src/data/seed.json` (real names) stays git-ignored.
 
