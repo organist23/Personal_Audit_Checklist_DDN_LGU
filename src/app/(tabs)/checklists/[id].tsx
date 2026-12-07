@@ -255,10 +255,11 @@ export default function ChecklistScreen() {
     <View style={{ flex: 1, backgroundColor: theme.color.background }}>
       <Stack.Screen options={{ title: checklist.officeName }} />
       <View style={styles.band}>
-        <Text style={styles.bandTitle}>LGU/Office: {checklist.officeName}</Text>
-        <Text style={styles.bandSub}>{`Date: ${formatDate(checklist.date)} · Time: ${formatTime(checklist.time)}`}</Text>
-        <Text style={styles.bandSub}>{`${marked} of ${entries.length} marked`}</Text>
-        <Button label="Change date or time" variant="ghost" onPress={changeSlot} loading={moving} style={styles.change} />
+        <View style={styles.bandRow}>
+          <Text style={styles.bandTitle}>LGU/Office: {checklist.officeName}</Text>
+          <Button label="Change" accessibilityLabel="Change date or time" variant="ghost" onPress={changeSlot} loading={moving} style={styles.change} />
+        </View>
+        <Text style={styles.bandSub}>{`${formatDate(checklist.date)} · ${formatTime(checklist.time)} · ${marked} of ${entries.length} marked`}</Text>
         <View style={styles.progress}>
           <View style={[styles.progressFill, { width: `${entries.length ? (marked / entries.length) * 100 : 0}%` }]} />
         </View>
@@ -337,9 +338,10 @@ export default function ChecklistScreen() {
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.background },
   band: { backgroundColor: theme.color.primary, paddingHorizontal: theme.space[4], paddingBottom: theme.space[3] },
-  bandTitle: { fontFamily: theme.font.bold, fontSize: theme.size.lg, color: theme.color.onPrimary },
+  bandRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space[2] },
+  bandTitle: { flex: 1, fontFamily: theme.font.bold, fontSize: theme.size.md, color: theme.color.onPrimary },
   bandSub: { fontFamily: theme.font.regular, fontSize: theme.size.sm, color: '#CBD5E1', marginTop: 2 },
-  change: { minHeight: 44, marginTop: theme.space[2], alignSelf: 'flex-start' },
+  change: { minHeight: 44, paddingHorizontal: theme.space[3] },
   progress: { height: 6, backgroundColor: theme.color.secondary, borderRadius: 3, marginTop: theme.space[2] },
   progressFill: { height: 6, backgroundColor: '#7DD3FC', borderRadius: 3 },
   filters: { flexDirection: 'row', alignItems: 'flex-end', gap: theme.space[2] },

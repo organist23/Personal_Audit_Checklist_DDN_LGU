@@ -3,6 +3,8 @@ import { theme } from './theme';
 
 type Props = {
   label: string;
+  // What a screen reader says when the visible label is shortened.
+  accessibilityLabel?: string;
   onPress: () => void;
   variant?: 'primary' | 'ghost' | 'destructive';
   loading?: boolean;
@@ -10,12 +12,12 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-export function Button({ label, onPress, variant = 'primary', loading, disabled, style }: Props) {
+export function Button({ label, accessibilityLabel, onPress, variant = 'primary', loading, disabled, style }: Props) {
   const fg = variant === 'ghost' ? theme.color.accent : theme.color.onAccent;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: !!(disabled || loading), busy: !!loading }}
       disabled={disabled || loading}
       onPress={onPress}
