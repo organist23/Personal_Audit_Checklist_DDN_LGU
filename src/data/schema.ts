@@ -1,0 +1,57 @@
+import type { Db } from './db';
+import { splitName } from './names';
+import seed from './seed.json';
+
+const V1 = `
+CREATE TABLE admins (
+  id INTEGER PRIMARY KEY, full_name TEXT NOT NULL, username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  password_hash TEXT NOT NULL, recovery_hash TEXT NOT NULL, archived_at TEXT, created_at TEXT NOT NULL
+);
+CREATE TABLE session (id INTEGER PRIMARY KEY CHECK (id = 1), admin_id INTEGER NOT NULL REFERENCES admins(id));
+CREATE TABLE offices (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, sort_order INTEGER NOT NULL, archived_at TEXT);
+CREATE TABLE employment_statuses (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, sort_order INTEGER NOT NULL, archived_at TEXT);
+CREATE TABLE employees (
+  id INTEGER PRIMARY KEY, last TEXT NOT NULL, first TEXT NOT NULL, middle TEXT NOT NULL DEFAULT '', ext TEXT NOT NULL DEFAULT '',
+  position TEXT NOT NULL DEFAULT '', office_id INTEGER NOT NULL REFERENCES offices(id),
+  status_id INTEGER NOT NULL REFERENCES employment_statuses(id), archived_at TEXT
+);
+CREATE TABLE checklists (
+  id INTEGER PRIMARY KEY, office_id INTEGER NOT NULL REFERENCES offices(id), date TEXT NOT NULL, time TEXT NOT NULL,
+  edited_by INTEGER REFERENCES admins(id), edited_at TEXT, UNIQUE (office_id, date, time)
+);
+CREATE TABLE entries (
+  id INTEGER PRIMARY KEY, checklist_id INTEGER NOT NULL REFERENCES checklists(id) ON DELETE CASCADE,
+  employee_id INTEGER NOT NULL REFERENCES employees(id), status_id INTEGER NOT NULL REFERENCES employment_statuses(id),
+  sort_no INTEGER NOT NULL,
+  mark TEXT CHECK (mark IN ('P','A','TO','PLS','LEAVE','OFFSET')), late TEXT CHECK (late IN ('LATE','UT')),
+  time_in TEXT, time_out TEXT, remarks TEXT NOT NULL DEFAULT ''
+);
+PRAGMA user_version = 1;
+`;
+
+export async function migrate(db: Db): Promise<void> {
+  await db.execAsync('PRAGMA foreign_keys = ON');
+  const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
+  if ((row?.user_version ?? 0) < 1) await db.execAsync(V1);
+}
+
+export async function seedIfEmpty(db: Db): Promise<void> {
+  await db.withTransactionAsync(async () => {
+    const has = await db.getFirstAsync('SELECT 1 FROM offices LIMIT 1');
+    if (has) return;
+    const statusId: Record<string, number> = {};
+    for (const [i, name] of seed.statuses.entries()) {
+      statusId[name] = (await db.runAsync('INSERT INTO employment_statuses (name, sort_order) VALUES (?, ?)', name, i)).lastInsertRowId;
+    }
+    for (const [i, office] of seed.offices.entries()) {
+      const officeId = (await db.runAsync('INSERT INTO offices (name, sort_order) VALUES (?, ?)', office.name, i)).lastInsertRowId;
+      for (const e of office.employees) {
+        const n = splitName(e.name);
+        await db.runAsync(
+          'INSERT INTO employees (last, first, middle, ext, office_id, status_id) VALUES (?, ?, ?, ?, ?, ?)',
+          n.last, n.first, n.middle, n.ext, officeId, statusId[e.status],
+        );
+      }
+    }
+  });
+}
