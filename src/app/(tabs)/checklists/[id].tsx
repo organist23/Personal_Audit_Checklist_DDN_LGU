@@ -3,11 +3,20 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { getChecklist, saveEntries, type Checklist, type Entry, type EntryEdit } from '../../../data/checklists';
 import { useSession } from '../../../data/DbProvider';
+import { printFile, shareFile, writePdf, writeXlsx } from '../../../export/files';
 import { formatDate, formatTime } from '../../../time';
 import { Button } from '../../../ui/Button';
 import { EntryCard } from '../../../ui/EntryCard';
 import { TextField } from '../../../ui/TextField';
+import { ui } from '../../../ui/styles';
 import { theme } from '../../../ui/theme';
+
+type Action = 'xlsx' | 'print' | 'pdf';
+const ACTIONS: { action: Action; label: string }[] = [
+  { action: 'xlsx', label: 'Share Excel (.xlsx)' },
+  { action: 'print', label: 'Print PDF' },
+  { action: 'pdf', label: 'Share PDF' },
+];
 
 export default function ChecklistScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -23,7 +32,11 @@ export default function ChecklistScreen() {
   const [loadError, setLoadError] = useState('');
   const running = useRef(false);
   // Counts edits so a save only clears "unsaved" if nothing changed while it ran.
+  // Edits also close the export buttons, so an export never skips unsaved marks.
   const edits = useRef(0);
+  const [panel, setPanel] = useState(false);
+  const [exporting, setExporting] = useState<Action | null>(null);
+  const exportRunning = useRef(false);
 
   useEffect(() => {
     getChecklist(db, Number(id))
@@ -63,6 +76,7 @@ export default function ChecklistScreen() {
     });
     edits.current++;
     setDirty(true);
+    setPanel(false);
     setMessage('');
   }, []);
 
@@ -70,11 +84,12 @@ export default function ChecklistScreen() {
     setEntries((list) => list.map((e) => (e.mark ? e : { ...e, mark: 'P' })));
     edits.current++;
     setDirty(true);
+    setPanel(false);
     setMessage('');
   }
 
-  async function save() {
-    if (running.current || !admin) return;
+  async function save(): Promise<boolean> {
+    if (running.current || !admin) return false;
     running.current = true;
     setSaving(true);
     const before = edits.current;
@@ -83,15 +98,50 @@ export default function ChecklistScreen() {
       if (!r.ok) {
         setErrors(r.errors);
         setMessage('Fix the Entries marked in red, then save again.');
-        return;
+        return false;
       }
       if (edits.current === before) setDirty(false);
       setMessage('Saved');
+      return edits.current === before;
     } catch {
       setMessage('Could not save. Try again.');
+      return false;
     } finally {
       running.current = false;
       setSaving(false);
+    }
+  }
+
+  // The export uses saved marks only, so unsaved changes are saved first or the export is cancelled.
+  function openExport() {
+    if (!dirty) return setPanel((v) => !v);
+    Alert.alert('Save changes first?', 'The export uses saved marks only.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Save', onPress: async () => setPanel(await save()) },
+    ]);
+  }
+
+  async function runExport(action: Action) {
+    if (exportRunning.current) return;
+    exportRunning.current = true;
+    setExporting(action);
+    setMessage('');
+    try {
+      let uri: string;
+      try {
+        const saved = await getChecklist(db, Number(id));
+        uri = action === 'xlsx' ? await writeXlsx(saved) : await writePdf(saved);
+      } catch (e) {
+        // The cause shows in the Expo terminal; the Admin sees a plain message.
+        console.warn('Export failed:', e);
+        setMessage('Could not create the file. Try again.');
+        return;
+      }
+      // Android rejects only when the dialog is dismissed: that is a cancel, not an error.
+      await (action === 'print' ? printFile(uri) : shareFile(uri)).catch(() => undefined);
+    } finally {
+      exportRunning.current = false;
+      setExporting(null);
     }
   }
 
@@ -129,7 +179,7 @@ export default function ChecklistScreen() {
         data={visible}
         keyExtractor={(e) => String(e.id)}
         renderItem={({ item }) => <EntryCard entry={item} error={errors[item.id]} onChange={change} />}
-        contentContainerStyle={{ padding: theme.space[3], paddingBottom: 96 }}
+        contentContainerStyle={{ padding: theme.space[3], paddingBottom: panel ? 290 : 96 }}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View>
@@ -161,7 +211,24 @@ export default function ChecklistScreen() {
             {message}
           </Text>
         )}
-        <Button label="Save" onPress={save} loading={saving} />
+        {panel && (
+          <View style={[ui.card, styles.panel]}>
+            {ACTIONS.map(({ action, label }) => (
+              <Button
+                key={action}
+                label={label}
+                variant="ghost"
+                onPress={() => runExport(action)}
+                loading={exporting === action}
+                disabled={!!exporting && exporting !== action}
+              />
+            ))}
+          </View>
+        )}
+        <View style={styles.bar}>
+          <Button label="Save" onPress={save} loading={saving} style={{ flex: 1 }} />
+          <Button label="Export ▾" variant="ghost" onPress={openExport} style={{ flex: 1 }} />
+        </View>
       </View>
     </View>
   );
@@ -196,5 +263,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: theme.color.border,
   },
+  panel: { marginBottom: theme.space[2], gap: theme.space[2] },
+  bar: { flexDirection: 'row', gap: theme.space[2] },
   message: { fontFamily: theme.font.bold, fontSize: theme.size.sm, marginBottom: theme.space[2], textAlign: 'center' },
 });
