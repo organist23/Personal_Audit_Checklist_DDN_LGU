@@ -1,13 +1,124 @@
-import { router } from 'expo-router';
-import { ScrollView } from 'react-native';
+import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { listActiveOffices, listChecklists, type ChecklistRow } from '../../../data/checklists';
+import { useSession } from '../../../data/DbProvider';
+import { formatDate, formatTime, nowManila } from '../../../time';
 import { Button } from '../../../ui/Button';
+import { OptionSheet, type Option } from '../../../ui/OptionSheet';
 import { ui } from '../../../ui/styles';
+import { theme } from '../../../ui/theme';
 
-// The Checklist list (US-11) arrives in Phase 2.
+const pad = (n: number) => String(n).padStart(2, '0');
+// edited_at is stored in UTC; the card shows Manila time.
+const editedTime = (iso: string) => formatTime(new Date(Date.parse(iso) + 8 * 3600_000).toISOString().slice(11, 16));
+
 export default function Checklists() {
+  const { db } = useSession();
+  const [officeId, setOfficeId] = useState<number | null>(null);
+  const [date, setDate] = useState<string | null>(null);
+  const [offices, setOffices] = useState<Option[]>([]);
+  const [rows, setRows] = useState<ChecklistRow[] | null>(null);
+  const [error, setError] = useState('');
+  const [picking, setPicking] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      let live = true;
+      setError('');
+      Promise.all([listChecklists(db, { officeId: officeId ?? undefined, date: date ?? undefined }), listActiveOffices(db)])
+        .then(([r, o]) => {
+          if (!live) return;
+          setRows(r);
+          setOffices([{ id: null, label: 'All' }, ...o.map((x) => ({ id: x.id, label: x.name }))]);
+        })
+        .catch(() => live && setError('Could not load the Checklists.'));
+      return () => {
+        live = false;
+      };
+    }, [db, officeId, date]),
+  );
+
+  function pickDate() {
+    const [y, m, d] = (date ?? nowManila().date).split('-').map(Number);
+    DateTimePickerAndroid.open({
+      mode: 'date',
+      value: new Date(y, m - 1, d),
+      onChange: (event, value) => {
+        if (event.type === 'set' && value) setDate(`${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`);
+      },
+    });
+  }
+
+  const officeLabel = offices.find((o) => o.id === officeId)?.label ?? 'All';
+  const dateLabel = date ? formatDate(date) : 'Any';
+
   return (
-    <ScrollView contentContainerStyle={ui.screen}>
-      <Button label="+ New checklist" onPress={() => router.push('/checklists/new')} />
-    </ScrollView>
+    <View style={{ flex: 1, backgroundColor: theme.color.background }}>
+      <FlatList
+        data={rows ?? []}
+        keyExtractor={(r) => String(r.id)}
+        contentContainerStyle={{ padding: theme.space[3] }}
+        ListHeaderComponent={
+          <View>
+            <Button label="+ New checklist" onPress={() => router.push('/checklists/new')} style={{ marginBottom: theme.space[3] }} />
+            <View style={styles.filters}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Office: ${officeLabel}`} onPress={() => setPicking(true)} style={styles.filter}>
+                <Text style={styles.filterText}>{`Office: ${officeLabel} ▾`}</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Date: ${dateLabel}`} onPress={pickDate} style={styles.filter}>
+                <Text style={styles.filterText}>{`Date: ${dateLabel} ▾`}</Text>
+              </Pressable>
+              {date && (
+                <Pressable accessibilityRole="button" accessibilityLabel="Clear date" onPress={() => setDate(null)} style={styles.filter}>
+                  <Text style={styles.filterText}>Clear</Text>
+                </Pressable>
+              )}
+            </View>
+            {!!error && <Text style={ui.error} accessibilityLiveRegion="polite">{error}</Text>}
+            {!rows && !error && <ActivityIndicator color={theme.color.accent} accessibilityLabel="Loading" />}
+          </View>
+        }
+        ListEmptyComponent={rows ? <Text style={styles.empty}>No Checklists match.</Text> : undefined}
+        renderItem={({ item: c }) => (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${c.officeName}, ${formatDate(c.date)}, ${formatTime(c.time)}, ${c.employeeCount} Employees, ${c.markedCount} marked`}
+            onPress={() => router.push({ pathname: '/checklists/[id]', params: { id: String(c.id) } })}
+            style={({ pressed }) => [styles.card, pressed && { opacity: 0.7 }]}
+          >
+            <Text style={styles.office}>{c.officeName}</Text>
+            <Text style={styles.small}>{`${formatDate(c.date)} · ${formatTime(c.time)}`}</Text>
+            <Text style={styles.small}>{`${c.employeeCount} Employees · ${c.markedCount} marked`}</Text>
+            {c.editedBy && c.editedAt && <Text style={styles.small}>{`Edited by ${c.editedBy}, ${editedTime(c.editedAt)}`}</Text>}
+          </Pressable>
+        )}
+      />
+      <OptionSheet
+        visible={picking}
+        title="Choose an Office"
+        options={offices}
+        selected={officeId}
+        onSelect={setOfficeId}
+        onClose={() => setPicking(false)}
+      />
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2], marginBottom: theme.space[3] },
+  filter: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: theme.space[3],
+    borderRadius: 999,
+    backgroundColor: theme.color.muted,
+  },
+  filterText: { fontFamily: theme.font.bold, fontSize: theme.size.sm, color: theme.color.secondary },
+  card: { backgroundColor: theme.color.card, borderWidth: 1, borderColor: theme.color.border, borderRadius: theme.radius.md, padding: theme.space[3], marginBottom: theme.space[2] },
+  office: { fontFamily: theme.font.bold, fontSize: theme.size.md, color: theme.color.foreground },
+  small: { fontFamily: theme.font.regular, fontSize: 12, color: theme.color.mutedForeground, marginTop: 2 },
+  empty: { fontFamily: theme.font.regular, fontSize: theme.size.md, color: theme.color.mutedForeground, textAlign: 'center', marginTop: theme.space[5] },
+});

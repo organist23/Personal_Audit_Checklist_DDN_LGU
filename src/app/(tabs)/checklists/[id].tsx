@@ -1,7 +1,16 @@
-import { Stack, useLocalSearchParams, usePreventRemove } from 'expo-router';
+import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import { router, Stack, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { getChecklist, saveEntries, type Checklist, type Entry, type EntryEdit } from '../../../data/checklists';
+import { ActivityIndicator, Alert, FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  deleteChecklist,
+  getChecklist,
+  moveChecklist,
+  saveEntries,
+  type Checklist,
+  type Entry,
+  type EntryEdit,
+} from '../../../data/checklists';
 import { useSession } from '../../../data/DbProvider';
 import { printFile, shareFile, writePdf, writeXlsx } from '../../../export/files';
 import { formatDate, formatTime } from '../../../time';
@@ -12,6 +21,7 @@ import { ui } from '../../../ui/styles';
 import { theme } from '../../../ui/theme';
 
 type Action = 'xlsx' | 'print' | 'pdf';
+const pad = (n: number) => String(n).padStart(2, '0');
 const ACTIONS: { action: Action; label: string }[] = [
   { action: 'xlsx', label: 'Share Excel (.xlsx)' },
   { action: 'print', label: 'Print PDF' },
@@ -37,6 +47,14 @@ export default function ChecklistScreen() {
   const [panel, setPanel] = useState(false);
   const [exporting, setExporting] = useState<Action | null>(null);
   const exportRunning = useRef(false);
+  const [moving, setMoving] = useState(false);
+  const moveRunning = useRef(false);
+  const [confirming, setConfirming] = useState(false);
+  const [typed, setTyped] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const [deleted, setDeleted] = useState(false);
+  const deleteRunning = useRef(false);
 
   useEffect(() => {
     getChecklist(db, Number(id))
@@ -53,6 +71,11 @@ export default function ChecklistScreen() {
       unsaved.current = false;
     };
   }, [dirty, unsaved]);
+
+  // Navigates after the render that cleared "dirty", so the discard prompt never fires for a deleted Checklist.
+  useEffect(() => {
+    if (deleted) router.dismissTo('/checklists');
+  }, [deleted]);
 
   usePreventRemove(dirty, ({ repeat }) => {
     Alert.alert('Discard changes?', 'Marks you have not saved will be lost.', [
@@ -145,6 +168,72 @@ export default function ChecklistScreen() {
     }
   }
 
+  // The pickers work in the phone's local time; the stored value is the Manila wall-clock date and time.
+  function changeSlot() {
+    if (dirty) return setMessage('Save your changes first.');
+    if (moveRunning.current || !checklist) return;
+    const [y, mo, d] = checklist.date.split('-').map(Number);
+    const [h, mi] = checklist.time.split(':').map(Number);
+    const value = new Date(y, mo - 1, d, h, mi);
+    DateTimePickerAndroid.open({
+      mode: 'date',
+      value,
+      onChange: (event, day) => {
+        if (event.type !== 'set' || !day) return;
+        const date = `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
+        DateTimePickerAndroid.open({
+          mode: 'time',
+          value,
+          is24Hour: false,
+          onChange: (e, t) => {
+            if (e.type === 'set' && t) move(date, `${pad(t.getHours())}:${pad(t.getMinutes())}`);
+          },
+        });
+      },
+    });
+  }
+
+  async function move(date: string, time: string) {
+    if (moveRunning.current) return;
+    moveRunning.current = true;
+    setMoving(true);
+    setMessage('');
+    try {
+      const r = await moveChecklist(db, Number(id), date, time);
+      if (!r.ok) return setMessage(r.error);
+      setChecklist((c) => c && { ...c, date, time });
+      setMessage(`Moved to ${formatDate(date)} · ${formatTime(time)}`);
+    } catch {
+      setMessage('Could not move. Try again.');
+    } finally {
+      moveRunning.current = false;
+      setMoving(false);
+    }
+  }
+
+  async function remove() {
+    if (deleteRunning.current) return;
+    deleteRunning.current = true;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      await deleteChecklist(db, Number(id));
+      setDirty(false);
+      setDeleted(true);
+    } catch {
+      setDeleteError('Could not delete. Try again.');
+    } finally {
+      deleteRunning.current = false;
+      setDeleting(false);
+    }
+  }
+
+  function closeConfirm() {
+    setConfirming(false);
+    setTyped('');
+    setDeleteError('');
+  }
+
   const visible = useMemo(() => {
     const q = search.trim().toUpperCase();
     // Entries with an error always show, so the red card the message points to is on screen.
@@ -171,6 +260,7 @@ export default function ChecklistScreen() {
         <Text style={styles.bandTitle}>LGU/Office: {checklist.officeName}</Text>
         <Text style={styles.bandSub}>{`Date: ${formatDate(checklist.date)} · Time: ${formatTime(checklist.time)}`}</Text>
         <Text style={styles.bandSub}>{`${marked} of ${entries.length} marked`}</Text>
+        <Button label="Change date or time" variant="ghost" onPress={changeSlot} loading={moving} style={styles.change} />
         <View style={styles.progress}>
           <View style={[styles.progressFill, { width: `${entries.length ? (marked / entries.length) * 100 : 0}%` }]} />
         </View>
@@ -201,12 +291,37 @@ export default function ChecklistScreen() {
           </View>
         }
         ListEmptyComponent={<Text style={styles.empty}>No Employees match.</Text>}
+        ListFooterComponent={
+          <Button label="Delete checklist" variant="destructive" onPress={() => setConfirming(true)} style={{ marginTop: theme.space[4] }} />
+        }
       />
+      <Modal visible={confirming} transparent animationType="fade" onRequestClose={closeConfirm}>
+        <View style={styles.scrim}>
+          <View style={[ui.card, styles.dialog]}>
+            <Text style={styles.dialogText}>
+              {`Delete the ${checklist.officeName} Checklist of ${formatDate(checklist.date)} at ${formatTime(checklist.time)}? Its Entries are removed for good.`}
+            </Text>
+            <TextField label={`Type ${checklist.officeName} to confirm`} value={typed} onChangeText={setTyped} autoCapitalize="characters" />
+            {!!deleteError && <Text style={ui.error} accessibilityLiveRegion="polite">{deleteError}</Text>}
+            <View style={styles.bar}>
+              <Button label="Cancel" variant="ghost" onPress={closeConfirm} style={{ flex: 1 }} />
+              <Button
+                label="Delete"
+                variant="destructive"
+                onPress={remove}
+                loading={deleting}
+                disabled={typed.trim().toUpperCase() !== checklist.officeName.trim().toUpperCase()}
+                style={{ flex: 1 }}
+              />
+            </View>
+          </View>
+        </View>
+      </Modal>
       <View style={styles.sticky}>
         {!!message && (
           <Text
             accessibilityLiveRegion="polite"
-            style={[styles.message, { color: message === 'Saved' ? theme.color.mark.P : theme.color.destructive }]}
+            style={[styles.message, { color: message === 'Saved' || message.startsWith('Moved to') ? theme.color.mark.P : theme.color.destructive }]}
           >
             {message}
           </Text>
@@ -239,6 +354,10 @@ const styles = StyleSheet.create({
   band: { backgroundColor: theme.color.primary, paddingHorizontal: theme.space[4], paddingBottom: theme.space[3] },
   bandTitle: { fontFamily: theme.font.bold, fontSize: theme.size.lg, color: theme.color.onPrimary },
   bandSub: { fontFamily: theme.font.regular, fontSize: theme.size.sm, color: '#CBD5E1', marginTop: 2 },
+  change: { minHeight: 44, marginTop: theme.space[2], alignSelf: 'flex-start' },
+  scrim: { flex: 1, justifyContent: 'center', padding: theme.space[4], backgroundColor: theme.color.scrim },
+  dialog: { marginBottom: 0 },
+  dialogText: { fontFamily: theme.font.regular, fontSize: theme.size.md, color: theme.color.foreground, lineHeight: 24, marginBottom: theme.space[4] },
   progress: { height: 6, backgroundColor: theme.color.secondary, borderRadius: 3, marginTop: theme.space[2] },
   progressFill: { height: 6, backgroundColor: '#7DD3FC', borderRadius: 3 },
   filters: { flexDirection: 'row', alignItems: 'flex-end', gap: theme.space[2] },
