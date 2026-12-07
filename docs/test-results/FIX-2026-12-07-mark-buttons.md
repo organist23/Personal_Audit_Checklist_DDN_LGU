@@ -6,3 +6,9 @@ Feature tests: integration in tests/screens/fillChecklist.test.tsx
 Regression E2E: US-10 script, its steps name the old "☐ Present ✓" text
 System E2E: none, no flow changes
 Full E2E run: no, look-only change
+
+## Results
+
+- Integration: `mark buttons show short bold labels with no box or tick symbols, chosen or not` RED (showed "☑ Present ✓") then GREEN. `npm test` 217/217.
+- E2E: user's Expo Go visual check of the Checklist screen, 2026-12-07: pass.
+- Seams were written after the code, not approved first. Recorded here.
