@@ -1,0 +1,57 @@
+name: Android APK
+
+# Run by hand: Actions tab > Android APK > Run workflow. The APK is under the run's Artifacts.
+on: workflow_dispatch
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Check secrets
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          SEED: ${{ secrets.SEED_JSON_B64 }}
+        run: |
+          [ -n "$KS" ] && [ -n "$PW" ] && [ -n "$SEED" ] || { echo "Missing secret. See docs/build-apk.md."; exit 1; }
+      - run: npm ci
+      # seed.json holds real names, so it lives in a secret, not in git.
+      - run: echo "$SEED" | base64 -d | gunzip > src/data/seed.json
+        env:
+          SEED: ${{ secrets.SEED_JSON_B64 }}
+      # Each build gets a higher versionCode so it installs over the last one.
+      - run: node -e "const f='app.json',j=require('./'+f);j.expo.android.versionCode=Number(process.env.N);require('fs').writeFileSync(f,JSON.stringify(j,null,2))"
+        env:
+          N: ${{ github.run_number }}
+      - run: npx expo prebuild --platform android --no-install
+      - run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon
+        working-directory: android
+      # Gradle signs with a throwaway debug key. Re-sign with the permanent key so updates install over old copies.
+      - name: Sign
+        env:
+          PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/key.p12"
+          APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+          OUT="personnel-audit-checklist-${{ github.run_number }}.apk"
+          "$APKSIGNER" sign --ks "$RUNNER_TEMP/key.p12" --ks-type PKCS12 --ks-key-alias upload --ks-pass env:PW \
+            --out "$OUT" android/app/build/outputs/apk/release/app-release.apk
+          "$APKSIGNER" verify --print-certs "$OUT"
+          rm "$RUNNER_TEMP/key.p12"
+          echo "APK=$OUT" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.APK }}
+          path: ${{ env.APK }}
+          retention-days: 30
