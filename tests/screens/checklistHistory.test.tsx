@@ -92,6 +92,18 @@ describe('Checklists list', () => {
     expect(button(/^MSWDO, December 6, 2026/)).toBeTruthy();
   });
 
+  test('an Office picked in the filter and then archived resets the filter to All', async () => {
+    await openList();
+    await user.press(button('Office: All'));
+    await user.press(screen.getByRole('radio', { name: 'MSWDO' }));
+    await screen.findByRole('button', { name: 'Office: MSWDO' });
+    await mockDb.runAsync("UPDATE offices SET archived_at = '2026-12-07' WHERE name = 'MSWDO'");
+    await user.press(screen.getByLabelText(/^Dashboard, tab/));
+    await user.press(screen.getByLabelText(/^Checklists, tab/));
+    expect(await screen.findByRole('button', { name: 'Office: All' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /^HRMO, December 7, 2026, 1:00 PM/ })).toBeTruthy();
+  });
+
   test('a date with no Checklists shows "No Checklists match." and Clear goes back to any date', async () => {
     await openList();
     willPick(new Date(2026, 11, 8));

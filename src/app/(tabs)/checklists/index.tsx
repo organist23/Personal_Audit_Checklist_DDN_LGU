@@ -42,6 +42,8 @@ export default function Checklists() {
           if (!live) return;
           setRows(r);
           setOffices([{ id: null, label: 'All' }, ...o.map((x) => ({ id: x.id, label: x.name }))]);
+          // A picked Office archived since is no longer a choice: go back to All.
+          if (officeId !== null && !o.some((x) => x.id === officeId)) setOfficeId(null);
         })
         .catch(() => live && setError('Could not load the Checklists.'));
       return () => {

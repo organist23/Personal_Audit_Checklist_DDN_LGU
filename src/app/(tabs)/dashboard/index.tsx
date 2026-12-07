@@ -45,6 +45,9 @@ export default function Dashboard() {
           setData(d);
           setOffices([{ id: null, label: 'All offices' }, ...o.map((x) => ({ id: x.id, label: x.name }))]);
           setStatuses([{ id: null, label: 'All' }, ...s.map((x) => ({ id: x.id, label: titleCase(x.name) }))]);
+          // A picked Office or Status archived since is no longer a choice: go back to All.
+          if (officeId !== null && !o.some((x) => x.id === officeId)) setOfficeId(null);
+          if (statusId !== null && !s.some((x) => x.id === statusId)) setStatusId(null);
         })
         .catch(() => live && setError('Could not load the Dashboard.'));
       return () => {
