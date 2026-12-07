@@ -11,6 +11,6 @@ Start from the tracer (fresh data).
 4. Confirm `abc123`. Tap Save twice quickly.
    - Expect: screen "Your Recovery Code" with a code like `ABCD-EFGH-JKLM`. Write it down.
 5. Tap "I wrote it down".
-   - Expect: Checklists tab with "+ New checklist". Bottom tabs: Checklists, Account.
+   - Expect: Dashboard tab with today's date. Bottom tabs: Dashboard, Checklists, Account.
 6. Close Expo Go fully (swipe it away from recent apps), reopen, open the app.
-   - Expect: Checklists tab again. "Create first Admin" never appears.
+   - Expect: Dashboard tab again. "Create first Admin" never appears.

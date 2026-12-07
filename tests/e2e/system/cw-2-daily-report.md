@@ -3,7 +3,7 @@
 Start logged out.
 
 1. Log in.
-   - Expect: Checklists tab.
+   - Expect: Dashboard tab. Tap the Checklists tab.
 2. "+ New checklist" → MSWDO → today, now → "Start checklist".
    - Expect: the MSWDO Checklist, "0 of N marked".
 3. "Mark all unmarked Present ✓", change one Employee to Leave with a remark, tap Save.
