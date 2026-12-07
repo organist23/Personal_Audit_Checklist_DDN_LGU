@@ -25,9 +25,10 @@ beforeEach(async () => {
 
 test('active Offices are listed in sheet order with their Employee counts', async () => {
   const offices = await listActiveOffices(db);
-  expect(offices).toHaveLength(21);
+  // 21 sheet Offices plus 5 new ones from the 2026 list.
+  expect(offices).toHaveLength(26);
   expect(offices[0]).toMatchObject({ name: 'HRMO', employeeCount: 10 });
-  expect(offices[4]).toMatchObject({ name: 'GSO', employeeCount: 59 });
+  expect(offices[4]).toMatchObject({ name: 'GSO', employeeCount: 61 });
 });
 
 test('new Checklist holds one unmarked Entry per active Employee', async () => {
@@ -48,9 +49,11 @@ test('Entries are grouped by Employment Status order then last name', async () =
     ['NOLY S. RODUTA', 'PERMANENT'],
     ['VINCENT HERMOSO', 'CO-TERMINOUS'],
   ]);
+  // 4 Permanent, 1 Co-terminous, 9 Casual, 22 Job Order.
   expect(c.entries[5].status).toBe('CASUAL');
-  expect(c.entries[27].status).toBe('JOB ORDER');
-  expect(c.entries.map((e) => e.no)).toEqual(Array.from({ length: 28 }, (_, i) => i + 1));
+  expect(c.entries[14].status).toBe('JOB ORDER');
+  expect(c.entries[35].status).toBe('JOB ORDER');
+  expect(c.entries.map((e) => e.no)).toEqual(Array.from({ length: 36 }, (_, i) => i + 1));
 });
 
 test('startChecklist returns the existing Checklist for the same Office, date, and time', async () => {

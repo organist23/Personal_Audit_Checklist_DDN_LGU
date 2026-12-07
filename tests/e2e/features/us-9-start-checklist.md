@@ -3,7 +3,7 @@
 Logged in.
 
 1. Checklists → "+ New checklist".
-   - Expect: "Choose an Office" with 21 Offices, HRMO first ("10 Employees"), MASSO last. No Start button yet.
+   - Expect: "Choose an Office" with 26 Offices, HRMO first ("10 Employees"), ASSESSOR last. No Start button yet.
 2. Tap HRMO.
    - Expect: HRMO highlighted. Buttons "Date: <today>" and "Time: <now>" in Philippine time. "Start checklist" button.
 3. Tap the Time button, pick a different time, OK.

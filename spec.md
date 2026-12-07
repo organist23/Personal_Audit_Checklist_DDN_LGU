@@ -81,10 +81,12 @@ Changed 2026-12-07: opens the Checklists tab until the Dashboard ships in Phase 
 - [ ] Admins are never permanently deleted, only archived, so "last edited by" on Checklists always names a real Admin.
 
 ### US-5: Pre-loaded Offices and Employees
-**As** an Admin, **I want** the app to start with the 21 Offices and their Employees from the attendance file, **so that** I can check attendance on day one.
+**As** an Admin, **I want** the app to start with the Offices and their Employees from the LGU's files, **so that** I can check attendance on day one.
+
+_Changed 2026-12-07 (user decision): Job Order Employees come from the current 2026 list, `LIST OF EMPLOYEES (JO,COS) JAN 2026.xlsx`, OCTOBER tab, with Position. The list's Office spellings map to the sheet's Offices (MAYORS OFFICE → MAYOR'S OFFICE, MHO → RHU, MTO/MARKET → MARKET, MCRO → LCR, DILG → DTI,PNP,DILG). Its other Offices are added after the sheet's 21. Rows with no OFFICE ASSIGNMENT are left out and added in Manage._
 
 **Accepts when:**
-- [ ] On first launch the database holds the 21 Offices in the sample file's tab order and every Employee row from each tab, with name split into Last, First, Middle initial, and Ext, and Employment Status from the sheet.
+- [ ] On first launch the database holds the 21 Offices in the attendance file's tab order, then the 2026 list's new Offices. Permanent, Co-terminous, Casual, and Contract Employees come from the attendance file, with name split into Last, First, Middle initial, and Ext. Job Order Employees come from the 2026 list, with Last, First, Middle, Ext, and Position.
 - [ ] Employment Statuses Permanent, Co-terminous, Casual, Contract, Job Order exist, in that order.
 - [ ] GSO holds "BENEDICK C. BAYLE" once.
 
@@ -255,7 +257,7 @@ Changed 2026-12-07: opens the Checklists tab until the Dashboard ships in Phase 
 - Cloud backend, sync between phones, backup and restore (ADR 0001).
 - Email password reset (no server).
 - iOS build, tablet layout, dark mode, LGU seal.
-- Importing employees from Excel inside the app. The starting data is loaded once from the sample file.
+- Importing employees from Excel inside the app. The starting data is loaded once from the two sample files.
 - Rate, Source of Fund, Work Station, and contract dates for Employees.
 - Admin-defined checklist columns. Columns are fixed.
 - Leave type, TO number, or other details per mark. Remarks covers them.

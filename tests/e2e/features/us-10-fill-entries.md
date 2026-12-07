@@ -22,7 +22,7 @@ Open the HRMO Checklist from US-9.
     - Expect: "Saved".
 11. Close Expo Go fully, reopen, New checklist → HRMO → same date and time → Start.
     - Expect: JOANNE Present + Late, Time In 8:24 AM. RELITA Leave with the remark. Others Present.
-12. Scroll the GSO Office's Checklist (59 Employees) quickly.
+12. Scroll the GSO Office's Checklist (61 Employees) quickly.
     - Expect: scrolling stays smooth.
 
 Screenshots to send: Create first Admin, Recovery Code, Login, New checklist (HRMO selected), the HRMO Checklist after step 10.

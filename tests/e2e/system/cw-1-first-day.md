@@ -5,7 +5,7 @@ Start from the tracer (fresh data: Expo Go → app storage cleared).
 1. Open the app.
    - Expect: "Create first Admin".
 2. Create the Admin, write down the Recovery Code, tap "I wrote it down".
-   - Expect: the Dashboard tab, today's date, every tile 0, all 21 Office cards "Not checked". Tabs: Dashboard, Checklists, Account.
+   - Expect: the Dashboard tab, today's date, every tile 0, all 26 Office cards "Not checked". Tabs: Dashboard, Checklists, Manage, Account.
 3. Checklists tab → "+ New checklist" → GSO → today, now → Start.
    - Expect: the GSO Checklist lists BENEDICK C. BAYLE once.
 4. "Mark all unmarked Present ✓", change one Employee to Absent ✗, Save.

@@ -50,7 +50,7 @@ test('totals count only the latest Checklist of each Office that date', async ()
 
 test('each active Office shows its latest time and counts, or no time when not checked', async () => {
   const d = await dashboard(db, '2026-12-07', {});
-  expect(d.offices).toHaveLength(21);
+  expect(d.offices).toHaveLength(26);
   expect(d.offices[0]).toMatchObject({ name: 'HRMO', time: '13:00', counts: { P: 2, A: 1, UNMARKED: 3 } });
   const mswdo = d.offices.find((o) => o.name === 'MSWDO')!;
   expect(mswdo.time).toBeNull();

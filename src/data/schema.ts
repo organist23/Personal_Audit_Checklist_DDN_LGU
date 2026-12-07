@@ -41,6 +41,10 @@ export async function migrate(db: Db): Promise<void> {
   if ((row?.user_version ?? 0) < 2) await db.withTransactionAsync(() => db.execAsync(V2));
 }
 
+type SeedEmployee =
+  | { name: string; status: string }
+  | { last: string; first: string; middle: string; ext: string; position: string; status: string };
+
 export async function seedIfEmpty(db: Db): Promise<void> {
   await db.withTransactionAsync(async () => {
     const has = await db.getFirstAsync('SELECT 1 FROM offices LIMIT 1');
@@ -51,11 +55,12 @@ export async function seedIfEmpty(db: Db): Promise<void> {
     }
     for (const [i, office] of seed.offices.entries()) {
       const officeId = (await db.runAsync('INSERT INTO offices (name, sort_order) VALUES (?, ?)', office.name, i)).lastInsertRowId;
-      for (const e of office.employees) {
-        const n = splitName(e.name);
+      for (const e of office.employees as SeedEmployee[]) {
+        // Sheet rows hold one "FIRST M. LAST" name. 2026 list rows are already split and have a Position.
+        const n = 'name' in e ? { ...splitName(e.name), position: '' } : e;
         await db.runAsync(
-          'INSERT INTO employees (last, first, middle, ext, office_id, status_id) VALUES (?, ?, ?, ?, ?, ?)',
-          n.last, n.first, n.middle, n.ext, officeId, statusId[e.status],
+          'INSERT INTO employees (last, first, middle, ext, position, office_id, status_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          n.last, n.first, n.middle, n.ext, n.position, officeId, statusId[e.status],
         );
       }
     }
