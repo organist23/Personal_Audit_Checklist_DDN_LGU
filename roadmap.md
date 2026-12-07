@@ -2,7 +2,13 @@
 
 ## Part one — Record and report a day's attendance
 
-### Phase 0 — Log in and fill a Checklist NEXT
+### Phase 0 — Log in and fill a Checklist DONE
+
+Merged 2026-12-07: b986a6d (PR #1 cf6b080, PR #2 b986a6d).
+Verified: `npm test` 74/74, typecheck clean. The user ran the semi-manual E2E scripts (tracer, US-1, US-2, US-9, US-10) and the review-fix recheck in Expo Go, all pass (`docs/test-results/PHASE-0-TEST-RESULTS.md`).
+Shipped as: first-Admin setup with Recovery Code, login and logout, 21 Offices and 407 Employees pre-loaded, New checklist, and the Checklist screen with Save.
+Handed to Phase 3: if the app is killed while the Recovery Code screen shows, that code is never shown again (user decision 2026-12-07).
+Conventions later phases inherit: semi-manual E2E scripts in `tests/e2e/`, run by the user in Expo Go. The user's pass report is the visual approval (no screenshots). Tests run real SQL on `node:sqlite` via `tests/support/nodeDb.ts`. Screen tests press with `userEvent`. Writes go through `writeTx`. `src/data/seed.json` (real names) stays git-ignored.
 
 Proves Expo, SQLite, the starting data, and the Checklist screen work together on a real phone.
 Covers US-1, US-2, US-5, US-9, US-10.
@@ -16,7 +22,7 @@ Covers US-1, US-2, US-5, US-9, US-10.
 
 Deliberately not built, and why: Forgot Password and other Admins, because Phase 3 owns them. Checklist list, Dashboard, export, because Phases 1–2 own them. Managing Offices, Statuses, and Employees, because Phase 4 owns it.
 
-### Phase 1 — Export, print, and share a Checklist LATER
+### Phase 1 — Export, print, and share a Checklist NEXT
 
 Gives HR the sheet-format file they file and send, right after they can fill a Checklist.
 Covers US-14, US-16.
