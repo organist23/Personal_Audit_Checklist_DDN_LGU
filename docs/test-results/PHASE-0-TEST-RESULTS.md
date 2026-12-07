@@ -1,5 +1,3 @@
-BLOCKED: user's quick recheck of the review fixes in Expo Go and screenshot approval pending.
-
 # Phase 0 — Log in and fill a Checklist: test results
 
 Date: 2026-12-07
@@ -33,8 +31,8 @@ Test scope: as planned, except E2E is semi-manual (Expo Go only, no emulator).
 
 | Recheck | Result |
 |---|---|
-| 1 | pending |
-| 2 | pending |
+| 1 | pass |
+| 2 | pass |
 
 ## Spec coverage
 
@@ -53,4 +51,4 @@ Test scope: as planned, except E2E is semi-manual (Expo Go only, no emulator).
 | US-9 existing opens, archived not offered, no Employees message | data/checklists: startChecklist returns the existing…, active Offices are listed…, an Office with no active Employees…; screens/newChecklist: starting an existing…, an Office with no active Employees shows a message… |
 | US-10 card order, marks, Late rule, filters, header, Mark all | screens/fillChecklist: each Entry shows…, choosing a mark…, Late / Undertime…, search and Unmarked only…, the header shows…, Mark all unmarked Present… |
 | US-10 Save stores, records editor, Time Out rule, Discard, Save twice | data/checklists: saveEntries stores…, Time Out earlier…; screens/fillChecklist: Save stores Entries…, Time Out earlier…, leaving with unsaved changes…; Task 7 ruling (Save twice uses the Task 4 guard) |
-| US-1/2/10 match MASTER.md | user's screenshots (pending) |
+| US-1/2/10 match MASTER.md | user approved by their Expo Go pass reports, 2026-12-07 (no screenshots sent) |
