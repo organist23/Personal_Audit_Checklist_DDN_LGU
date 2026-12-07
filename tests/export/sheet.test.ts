@@ -93,6 +93,8 @@ test('the PDF page is Legal landscape with the same table, text escaped', () => 
   const html = checklistHtml(hrmo);
   expect(html).toContain('size: legal landscape');
   expect(html).toContain('margin: 0.25in');
+  // Excel's fit-to-one-page-wide shrinks the HRMO widths (206.65 characters) to about 90% on Legal landscape.
+  expect(html).toContain('zoom: 0.9');
   for (const h of ['No.', 'Name of Employee', 'Employment status', 'Time In', 'Time Out', 'Present ✓', 'Absent ✗', 'Late / Undertime', 'TO', 'PLS', 'Leave', 'Offset', 'Remarks', 'Total Employees', 'On Leave']) {
     expect(html).toContain(`>${h}<`);
   }

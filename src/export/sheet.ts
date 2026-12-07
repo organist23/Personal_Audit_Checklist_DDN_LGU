@@ -117,12 +117,13 @@ const PCT = WIDTHS.map((w) => ((w / WIDTHS.reduce((a, b) => a + b, 0)) * 100).to
 // Font per column, as in the sheet: No. Calibri 11, names Times New Roman 12, times Arial 14, the rest Calibri 14.
 const TD_CLASS = ['no', 'nm', 'nm', 'tm', 'tm', 'mk', 'mk', 'mk', 'mk', 'mk', 'mk', 'mk', 'mk'];
 
+// zoom 0.9: Excel's fit-to-one-page-wide shrinks these widths to about 90% on Legal landscape, so the PDF does the same.
 export function checklistHtml(c: Checklist): string {
   const { entries, counts, info } = rows(c);
   const td = (v: string, cls: string) => `<td class="${cls}">${esc(v)}</td>`;
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
 @page { size: legal landscape; margin: 0.25in; }
-body { margin: 0; font-family: Calibri, Carlito, Arial, sans-serif; }
+body { zoom: 0.9; margin: 0; font-family: Calibri, Carlito, Arial, sans-serif; }
 table { border-collapse: collapse; table-layout: fixed; width: 100%; }
 .grid td, .grid th { border: 1px solid #000; }
 h1 { font-size: 24pt; font-weight: bold; text-align: center; margin: 0 0 12pt; }
