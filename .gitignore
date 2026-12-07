@@ -47,3 +47,4 @@ My_Template/
 .superpowers/
 # real employee names: keep out of git while the GitHub repo is public
 src/data/seed.json
+__pycache__/
