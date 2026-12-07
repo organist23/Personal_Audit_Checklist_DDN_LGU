@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSession } from '../data/DbProvider';
@@ -22,6 +23,8 @@ export default function RecoveryCode() {
     setError('');
     try {
       await confirmCode();
+      // A code given to another Admin was made on the Account tab: go back there.
+      if (pendingCode?.forName) router.replace('/account');
     } catch {
       setError('Could not save. Try again.');
     } finally {
