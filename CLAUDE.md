@@ -47,6 +47,7 @@ In addition to clearly communicating, it's important that we clearly communicate
 Fill in per project. `feature-workflow` reads these.
 
 - Trust boundaries (step 10 runs `/security-review` when a diff touches these): Admin auth (password and Recovery Code hashing, login, logout, first-Admin creation, password reset by another Admin), the last-active-Admin rule, Permanent Delete guards, files written for export and share.
-- UI test driver (step 8 committed specs): none. The user tests only in Expo Go on their own phone, so E2E specs are semi-manual scripts in `tests/e2e/` that the user runs and reports back- Test command (fast unit and integration suite, runs every phase): none yet, added in Phase 0 (`npm test`, Jest)
+- UI test driver (step 8 committed specs): none. The user tests only in Expo Go on their own phone, so E2E specs are semi-manual scripts in `tests/e2e/` that the user runs and reports back.
+- Test command (fast unit and integration suite, runs every phase): `npm test` (Jest)
 - Full E2E command (step 8 decides when it runs): none. Full E2E = the user runs every script in `tests/e2e/` in Expo Go
 
