@@ -28,6 +28,8 @@ beforeEach(async () => {
   await migrate(mockDb);
   await seedIfEmpty(mockDb);
   await createFirstAdmin(mockDb, { fullName: 'Ana Cruz', username: 'admin', password: 'secret1', confirm: 'secret1' });
+  // The Admin already wrote the Recovery Code down.
+  await mockDb.runAsync('UPDATE admins SET recovery_pending = 0');
   await fill('08:10', {}, 'P');
   await fill('13:00', {
     'JOANNE M. ESTRADA': ['A', null],

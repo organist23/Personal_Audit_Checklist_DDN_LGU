@@ -16,6 +16,8 @@ beforeEach(async () => {
   await migrate(mockDb);
   await seedIfEmpty(mockDb);
   await createFirstAdmin(mockDb, { fullName: 'Ana Cruz', username: 'admin', password: 'secret1', confirm: 'secret1' });
+  // The Admin already wrote the Recovery Code down.
+  await mockDb.runAsync('UPDATE admins SET recovery_pending = 0');
   // renderRouter keeps this clock: 2026-12-07 08:10 in Manila.
   jest.useFakeTimers({ now: new Date('2026-12-07T00:10:00Z') });
   user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });

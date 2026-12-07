@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, Text } from 'react-native';
 import { login } from '../data/auth';
@@ -5,6 +6,7 @@ import { useSession } from '../data/DbProvider';
 import { Button } from '../ui/Button';
 import { ui } from '../ui/styles';
 import { TextField } from '../ui/TextField';
+import { theme } from '../ui/theme';
 
 export default function Login() {
   const { db, refresh } = useSession();
@@ -39,6 +41,7 @@ export default function Login() {
         <TextField label="Username" value={username} onChangeText={setUsername} />
         <TextField label="Password" value={password} onChangeText={setPassword} secureTextEntry onSubmitEditing={submit} />
         <Button label="Log in" onPress={submit} loading={busy} />
+        <Button label="Forgot password?" variant="ghost" onPress={() => router.push('/forgot-password')} style={{ marginTop: theme.space[3] }} />
       </ScrollView>
     </KeyboardAvoidingView>
   );

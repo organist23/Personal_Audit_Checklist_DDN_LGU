@@ -3,17 +3,21 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { ActivityIndicator, Text, View } from 'react-native';
 import { ui } from '../ui/styles';
 import { theme } from '../ui/theme';
-import { currentAdmin, hasAnyAdmin, type Admin } from './auth';
+import { confirmRecoveryCode, currentAdmin, hasAnyAdmin, reissueRecoveryCode, type Admin } from './auth';
 import type { Db } from './db';
 import { migrate, seedIfEmpty } from './schema';
+
+// A Recovery Code on screen. forName is set when the code belongs to another Admin.
+export type PendingCode = { code: string; adminId: number; forName: string | null };
 
 type Session = {
   db: Db;
   hasAdmin: boolean;
   admin: Admin | null;
-  // Recovery Code to show once, held in memory only.
-  pendingCode: string | null;
-  setPendingCode: (code: string | null) => void;
+  // Recovery Code to show once, held in memory only. Its hash is stored and flagged pending until confirmed.
+  pendingCode: PendingCode | null;
+  setPendingCode: (code: PendingCode) => void;
+  confirmCode: () => Promise<void>;
   refresh: () => Promise<void>;
   // True while a Checklist screen has unsaved marks.
   unsaved: RefObject<boolean>;
@@ -25,14 +29,26 @@ export function DbProvider({ children }: { children: ReactNode }) {
   const [db, setDb] = useState<Db | null>(null);
   const [hasAdmin, setHasAdmin] = useState(false);
   const [admin, setAdmin] = useState<Admin | null>(null);
-  const [pendingCode, setPendingCode] = useState<string | null>(null);
+  const [pendingCode, setPending] = useState<PendingCode | null>(null);
+  const pendingRef = useRef<PendingCode | null>(null);
   const [failed, setFailed] = useState(false);
   const unsaved = useRef(false);
 
-  const load = useCallback(async (d: Db) => {
-    setHasAdmin(await hasAnyAdmin(d));
-    setAdmin(await currentAdmin(d));
+  const setPendingCode = useCallback((code: PendingCode | null) => {
+    pendingRef.current = code;
+    setPending(code);
   }, []);
+
+  const load = useCallback(
+    async (d: Db) => {
+      setHasAdmin(await hasAnyAdmin(d));
+      const a = await currentAdmin(d);
+      // The last code shown was never confirmed (the app was killed): it may be lost, so show a new one.
+      if (a?.recoveryPending && !pendingRef.current) setPendingCode({ code: await reissueRecoveryCode(d, a.id), adminId: a.id, forName: null });
+      setAdmin(a);
+    },
+    [setPendingCode],
+  );
 
   useEffect(() => {
     (async () => {
@@ -58,7 +74,24 @@ export function DbProvider({ children }: { children: ReactNode }) {
     );
   }
   return (
-    <Ctx.Provider value={{ db, hasAdmin, admin, pendingCode, setPendingCode, refresh: () => load(db), unsaved }}>{children}</Ctx.Provider>
+    <Ctx.Provider
+      value={{
+        db,
+        hasAdmin,
+        admin,
+        pendingCode,
+        setPendingCode,
+        confirmCode: async () => {
+          if (!pendingRef.current) return;
+          await confirmRecoveryCode(db, pendingRef.current.adminId);
+          setPendingCode(null);
+        },
+        refresh: () => load(db),
+        unsaved,
+      }}
+    >
+      {children}
+    </Ctx.Provider>
   );
 }
 

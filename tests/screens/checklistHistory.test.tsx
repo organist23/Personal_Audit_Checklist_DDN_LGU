@@ -43,6 +43,8 @@ beforeEach(async () => {
   await migrate(mockDb);
   await seedIfEmpty(mockDb);
   await createFirstAdmin(mockDb, { fullName: 'Ana Cruz', username: 'admin', password: 'secret1', confirm: 'secret1' });
+  // The Admin already wrote the Recovery Code down.
+  await mockDb.runAsync('UPDATE admins SET recovery_pending = 0');
   await start('MSWDO', '2026-12-06', '08:00');
   await start('HRMO', '2026-12-07', '08:10');
   hrmo1300 = await start('HRMO', '2026-12-07', '13:00');

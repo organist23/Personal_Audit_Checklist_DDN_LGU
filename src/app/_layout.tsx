@@ -15,10 +15,11 @@ function Routes() {
       <Stack.Protected guard={!hasAdmin}>
         <Stack.Screen name="create-admin" options={{ title: 'Personnel Audit Checklist' }} />
       </Stack.Protected>
-      <Stack.Protected guard={hasAdmin && !admin}>
+      <Stack.Protected guard={hasAdmin && !admin && !pendingCode}>
         <Stack.Screen name="login" options={{ title: 'Personnel Audit Checklist' }} />
+        <Stack.Screen name="forgot-password" options={{ title: 'Forgot password' }} />
       </Stack.Protected>
-      <Stack.Protected guard={!!admin && !!pendingCode}>
+      <Stack.Protected guard={!!pendingCode}>
         <Stack.Screen name="recovery-code" options={{ title: 'Recovery Code', headerBackVisible: false, gestureEnabled: false }} />
       </Stack.Protected>
       <Stack.Protected guard={!!admin && !pendingCode}>

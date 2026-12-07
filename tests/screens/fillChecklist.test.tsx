@@ -23,6 +23,8 @@ beforeEach(async () => {
   await migrate(mockDb);
   await seedIfEmpty(mockDb);
   const a = await createFirstAdmin(mockDb, { fullName: 'Ana Cruz', username: 'admin', password: 'secret1', confirm: 'secret1' });
+  // The Admin already wrote the Recovery Code down.
+  await mockDb.runAsync('UPDATE admins SET recovery_pending = 0');
   if (a.ok) adminId = a.adminId;
   const hrmo: any = await mockDb.getFirstAsync("SELECT id FROM offices WHERE name = 'HRMO'");
   const r = await startChecklist(mockDb, hrmo.id, '2026-12-07', '08:10');
