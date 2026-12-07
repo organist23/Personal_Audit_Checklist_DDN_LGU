@@ -14,3 +14,10 @@ Start from the tracer (fresh data).
    - Expect: Dashboard tab with today's date. Bottom tabs: Dashboard, Checklists, Account.
 6. Close Expo Go fully (swipe it away from recent apps), reopen, open the app.
    - Expect: Dashboard tab again. "Create first Admin" never appears.
+
+Lost Recovery Code. Run after US-2, from fresh data again (Expo Go → app storage cleared).
+
+7. Create the Admin `test1` / `abc123`. On "Your Recovery Code", write the code down as OLD, but do not tap "I wrote it down". Close Expo Go fully, reopen the app.
+   - Expect: "Your Recovery Code" again, with a different code. Write it down as NEW and tap "I wrote it down".
+8. Account → Log out → "Forgot password?". Your username, Recovery Code OLD, new password `abc999` twice, "Set new password".
+   - Expect: "Username or Recovery Code is incorrect". (NEW still works: US-3 uses it.)
