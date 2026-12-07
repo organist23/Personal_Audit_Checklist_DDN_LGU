@@ -21,6 +21,8 @@ export default function ChecklistScreen() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const running = useRef(false);
+  // Counts edits so a save only clears "unsaved" if nothing changed while it ran.
+  const edits = useRef(0);
 
   useEffect(() => {
     getChecklist(db, Number(id)).then((c) => {
@@ -49,12 +51,14 @@ export default function ChecklistScreen() {
       const { [entryId]: _, ...rest } = errs;
       return rest;
     });
+    edits.current++;
     setDirty(true);
     setMessage('');
   }, []);
 
   function markAllPresent() {
     setEntries((list) => list.map((e) => (e.mark ? e : { ...e, mark: 'P' })));
+    edits.current++;
     setDirty(true);
     setMessage('');
   }
@@ -63,6 +67,7 @@ export default function ChecklistScreen() {
     if (running.current || !admin) return;
     running.current = true;
     setSaving(true);
+    const before = edits.current;
     try {
       const r = await saveEntries(db, Number(id), admin.id, entries);
       if (!r.ok) {
@@ -70,7 +75,7 @@ export default function ChecklistScreen() {
         setMessage('Fix the Entries marked in red, then save again.');
         return;
       }
-      setDirty(false);
+      if (edits.current === before) setDirty(false);
       setMessage('Saved');
     } catch {
       setMessage('Could not save. Try again.');

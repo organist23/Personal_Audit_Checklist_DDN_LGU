@@ -141,3 +141,22 @@ test('leaving with unsaved changes asks "Discard changes?" and Cancel keeps the 
   expect(screen.getByText('LGU/Office: HRMO')).toBeTruthy();
   expect(selected('Present ✓', JOANNE)).toBe(true);
 });
+
+test('a mark changed while Save is running stays unsaved and still asks "Discard changes?"', async () => {
+  const alert = jest.spyOn(Alert, 'alert');
+  await renderRouter('./src/app', { initialUrl: '/checklists' });
+  await act(async () => router.push(`/checklists/${checklistId}`));
+  await screen.findByText('LGU/Office: HRMO');
+  let release!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  const tx = mockDb.withTransactionAsync.bind(mockDb);
+  mockDb.withTransactionAsync = async (task) => { await gate; return tx(task); };
+  await user.press(btn('Present ✓', JOANNE));
+  await user.press(screen.getByRole('button', { name: 'Save' }));
+  await user.press(btn('Absent ✗', RELITA));
+  await act(async () => release());
+  expect(await screen.findByText('Saved')).toBeTruthy();
+  expect((await entryOf(RELITA)).mark).toBeNull();
+  await act(async () => router.back());
+  expect(alert).toHaveBeenCalledWith('Discard changes?', expect.any(String), expect.any(Array));
+});

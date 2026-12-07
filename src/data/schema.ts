@@ -32,7 +32,8 @@ PRAGMA user_version = 1;
 export async function migrate(db: Db): Promise<void> {
   await db.execAsync('PRAGMA foreign_keys = ON');
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
-  if ((row?.user_version ?? 0) < 1) await db.execAsync(V1);
+  // All-or-nothing, so an app killed mid-setup can finish it on the next launch.
+  if ((row?.user_version ?? 0) < 1) await db.withTransactionAsync(() => db.execAsync(V1));
 }
 
 export async function seedIfEmpty(db: Db): Promise<void> {

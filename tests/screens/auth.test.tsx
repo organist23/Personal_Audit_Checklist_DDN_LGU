@@ -107,3 +107,9 @@ test('correct login opens Checklists, Logout on Account returns to Login and the
   expect(await screen.findByRole('button', { name: 'Log in' })).toBeTruthy();
   await waitFor(async () => expect(await mockDb.getFirstAsync('SELECT * FROM session')).toBeNull());
 });
+
+test('if the data cannot be opened, the app says so instead of loading forever', async () => {
+  mockDb = { ...openTestDb(), execAsync: async () => { throw new Error('disk I/O error'); } } as Db;
+  await renderRouter('./src/app', { initialUrl: '/' });
+  expect(await screen.findByText(/Could not open the app's data/)).toBeTruthy();
+});

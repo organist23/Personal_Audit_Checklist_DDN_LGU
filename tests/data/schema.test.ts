@@ -57,3 +57,14 @@ test('reopening never loads starting data twice', async () => {
   expect(await count(db, 'SELECT COUNT(*) n FROM employees')).toBe(407);
   expect(await count(db, 'SELECT COUNT(*) n FROM offices')).toBe(21);
 });
+
+test('a setup interrupted halfway leaves no tables behind, so the next launch can finish it', async () => {
+  const db = openTestDb();
+  await db.execAsync('CREATE TABLE entries (x)'); // makes the setup fail at its last table
+  await expect(migrate(db)).rejects.toThrow();
+  expect(await db.getFirstAsync("SELECT 1 FROM sqlite_master WHERE name = 'admins'")).toBeNull();
+  await db.execAsync('DROP TABLE entries');
+  await migrate(db);
+  await seedIfEmpty(db);
+  expect(await count(db, 'SELECT COUNT(*) n FROM offices')).toBe(21);
+});
