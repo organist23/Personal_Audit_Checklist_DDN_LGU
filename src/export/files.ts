@@ -13,11 +13,14 @@ export async function writeXlsx(c: Checklist): Promise<string> {
   return file.uri;
 }
 
-// Legal landscape in points: 14 in × 8.5 in.
+// Legal landscape in points: 14 in × 8.5 in. The PDF comes back as base64 and is written like the .xlsx,
+// because moving the file printToFileAsync makes failed in Expo Go.
 export async function writePdf(c: Checklist): Promise<string> {
-  const { uri } = await printToFileAsync({ html: checklistHtml(c), width: 1008, height: 612 });
-  const file = new File(uri);
-  await file.move(new File(Paths.cache, exportName(c.officeName, c.date, c.time, 'pdf')), { overwrite: true });
+  const { base64 } = await printToFileAsync({ html: checklistHtml(c), width: 1008, height: 612, base64: true });
+  if (!base64) throw new Error('printToFileAsync returned no PDF data');
+  const file = new File(Paths.cache, exportName(c.officeName, c.date, c.time, 'pdf'));
+  file.create({ overwrite: true });
+  await file.write(base64, { encoding: 'base64' });
   return file.uri;
 }
 

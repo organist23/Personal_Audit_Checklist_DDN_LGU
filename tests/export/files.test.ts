@@ -5,7 +5,7 @@ import type { Checklist } from '../../src/data/checklists';
 import { printFile, shareFile, writePdf, writeXlsx } from '../../src/export/files';
 
 // Native modules are the outer boundary: record what the app asks of them.
-const mockFiles: { uri: string; created?: object; written?: Uint8Array; movedTo?: string; moveOptions?: object }[] = [];
+const mockFiles: { uri: string; created?: object; written?: Uint8Array | string; writeOptions?: object; movedTo?: string; moveOptions?: object }[] = [];
 jest.mock('expo-file-system', () => ({
   Paths: { cache: { uri: 'file:///cache/' } },
   File: class {
@@ -17,12 +17,12 @@ jest.mock('expo-file-system', () => ({
       mockFiles.push(this.rec);
     }
     create(o: object) { this.rec.created = o; }
-    async write(b: Uint8Array) { this.rec.written = b; }
+    async write(b: Uint8Array | string, o?: object) { this.rec.written = b; this.rec.writeOptions = o; }
     async move(dest: { uri: string }, o: object) { this.rec.movedTo = dest.uri; this.rec.moveOptions = o; this.uri = dest.uri; }
   },
 }));
 jest.mock('expo-print', () => ({
-  printToFileAsync: jest.fn(async () => ({ uri: 'file:///cache/Print/abc-123.pdf' })),
+  printToFileAsync: jest.fn(async () => ({ uri: 'file:///cache/Print/abc-123.pdf', base64: 'JVBERi0xLjQ=' })),
   printAsync: jest.fn(async () => undefined),
 }));
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn(async () => undefined) }));
@@ -42,15 +42,19 @@ test('Excel export is written to the cache folder under the export name, replaci
   expect(uri).toBe('file:///cache/HRMO_2026-12-07_0810.xlsx');
   const f = mockFiles.find((m) => m.uri === uri)!;
   expect(f.created).toEqual({ overwrite: true });
-  expect(strFromU8(unzipSync(f.written!)['xl/worksheets/sheet1.xml'])).toContain('EMPLOYEE 1');
+  expect(strFromU8(unzipSync(f.written as Uint8Array)['xl/worksheets/sheet1.xml'])).toContain('EMPLOYEE 1');
 });
 
-test('PDF export prints Legal landscape HTML and moves it to the export name, replacing an earlier export', async () => {
+// Moving the file printToFileAsync makes failed in Expo Go, so the PDF bytes are written like the .xlsx.
+test('PDF export prints Legal landscape HTML and writes its bytes under the export name, replacing an earlier export', async () => {
   const uri = await writePdf(hrmo);
-  expect(Print.printToFileAsync).toHaveBeenCalledWith({ html: expect.stringContaining('size: legal landscape'), width: 1008, height: 612 });
+  expect(Print.printToFileAsync).toHaveBeenCalledWith({ html: expect.stringContaining('size: legal landscape'), width: 1008, height: 612, base64: true });
   expect(uri).toBe('file:///cache/HRMO_2026-12-07_0810.pdf');
-  const f = mockFiles.find((m) => m.uri === 'file:///cache/Print/abc-123.pdf' && m.movedTo === uri)!;
-  expect(f.moveOptions).toEqual({ overwrite: true });
+  const f = mockFiles.find((m) => m.uri === uri)!;
+  expect(f.created).toEqual({ overwrite: true });
+  expect(f.written).toBe('JVBERi0xLjQ=');
+  expect(f.writeOptions).toEqual({ encoding: 'base64' });
+  expect(mockFiles.some((m) => m.movedTo)).toBe(false);
 });
 
 test('sharing passes the file type so Android lists Gmail, Messenger, and Drive', async () => {

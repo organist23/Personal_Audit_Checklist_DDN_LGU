@@ -131,7 +131,9 @@ export default function ChecklistScreen() {
       try {
         const saved = await getChecklist(db, Number(id));
         uri = action === 'xlsx' ? await writeXlsx(saved) : await writePdf(saved);
-      } catch {
+      } catch (e) {
+        // The cause shows in the Expo terminal; the Admin sees a plain message.
+        console.warn('Export failed:', e);
         setMessage('Could not create the file. Try again.');
         return;
       }
