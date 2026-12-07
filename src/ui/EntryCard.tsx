@@ -7,13 +7,14 @@ import { TextField } from './TextField';
 import { theme } from './theme';
 
 // Sheet column order and labels from ATTENDANCE DAILY MONITORING SHEETS.xlsx, plus Offset.
-const MARKS: { mark: Mark; label: string }[] = [
-  { mark: 'P', label: 'Present ✓' },
-  { mark: 'A', label: 'Absent ✗' },
-  { mark: 'TO', label: 'TO' },
-  { mark: 'PLS', label: 'PLS' },
-  { mark: 'LEAVE', label: 'Leave' },
-  { mark: 'OFFSET', label: 'Offset' },
+// label is what a screen reader says, short is the bold text on the button.
+const MARKS: { mark: Mark; label: string; short: string }[] = [
+  { mark: 'P', label: 'Present ✓', short: 'P' },
+  { mark: 'A', label: 'Absent ✗', short: 'A' },
+  { mark: 'TO', label: 'TO', short: 'TO' },
+  { mark: 'PLS', label: 'PLS', short: 'PLS' },
+  { mark: 'LEAVE', label: 'Leave', short: 'L' },
+  { mark: 'OFFSET', label: 'Offset', short: 'Off' },
 ];
 const LATE: { value: Late | null; label: string }[] = [
   { value: null, label: '—' },
@@ -74,7 +75,7 @@ export const EntryCard = memo(function EntryCard({ entry, error, onChange }: Pro
       {!!error && <Text style={styles.error}>{error}</Text>}
 
       <View style={styles.marks}>
-        {MARKS.map(({ mark, label }) => {
+        {MARKS.map(({ mark, label, short }) => {
           const on = entry.mark === mark;
           const color = theme.color.mark[mark];
           return (
@@ -86,7 +87,7 @@ export const EntryCard = memo(function EntryCard({ entry, error, onChange }: Pro
               onPress={() => (on ? set({ mark: null, late: null }) : set({ mark, late: mark === 'P' ? entry.late : null }))}
               style={[styles.mark, on && { backgroundColor: color, borderColor: color }]}
             >
-              <Text style={[styles.markText, on && { color: theme.color.onAccent }]}>{`${on ? '☑' : '☐'} ${label}`}</Text>
+              <Text style={[styles.markText, on && { color: theme.color.onAccent }]}>{short}</Text>
             </Pressable>
           );
         })}
@@ -164,7 +165,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  markText: { fontFamily: theme.font.bold, fontSize: theme.size.sm, color: theme.color.secondary },
+  markText: { fontFamily: theme.font.bold, fontSize: theme.size.lg, color: theme.color.secondary },
   segs: { flexDirection: 'row', marginTop: 2 },
   seg: {
     flex: 1,

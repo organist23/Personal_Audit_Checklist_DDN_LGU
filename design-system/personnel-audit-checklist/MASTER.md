@@ -22,7 +22,7 @@ These rules win over "Page Pattern" and "Motion" below, which the generator wrot
 - **Navigation:** bottom tabs Dashboard · Checklists · Manage · Account. Navy (`#0F172A`) header bar per screen.
 - **Font:** Atkinson Hyperlegible 400/700, bundled in the app (no network fetch).
 - **Touch targets:** at least 44×44 dp. Mark buttons in a 3-column grid.
-- **Attendance Mark colors** (always paired with the text label, never color alone): Present `#15803D`, Absent `#DC2626`, TO `#0369A1`, PLS `#B45309`, Leave `#7E22CE`, Offset `#0F766E`. Chosen mark shows ☑ and its filled color. Others show ☐ on white.
+- **Attendance Mark colors** (always paired with the text label, never color alone): Present `#15803D`, Absent `#DC2626`, TO `#0369A1`, PLS `#B45309`, Leave `#7E22CE`, Offset `#0F766E`. Checklist screen buttons show short bold labels P, A, TO, PLS, L, Off (screen readers say the full name). Chosen mark is filled with its color and white text. Others are white. The export keeps ☑/☐.
 - **Motion:** none beyond the platform's default screen transitions and press feedback.
 - **Printed outputs:** the export layout is defined by the HRMO tab of `My_Template/sample_data/ATTENDANCE DAILY MONITORING SHEETS.xlsx` plus an Offset column (see spec.md US-14), not by this file.
 
