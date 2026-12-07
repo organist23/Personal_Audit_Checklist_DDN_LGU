@@ -21,7 +21,7 @@ Test scope: as planned, except E2E is semi-manual (Expo Go only, no emulator).
 ## Step 10 review
 
 - `/ponytail-review`: 2 should-fix findings, both fixed (an edit made during Save was lost, a half-done first-launch setup left the app on the spinner).
-- `/code-review`: 7 findings. Fixed 3, 4, 5 and 6. Ruled 1 not reproducible. Put 2 (Recovery Code lost if the app is killed on its screen) to the user. 7 deferred as minor.
+- `/code-review`: 7 findings. Fixed 3, 4, 5 and 6. Ruled 1 not reproducible. 2 (Recovery Code lost if the app is killed on its screen) moved to Phase 3 by the user. 7 deferred as minor.
 - `/security-review`: no vulnerabilities. Privacy note: real employee names appear in tests and E2E scripts.
 
 ## Reruns after the fixes
