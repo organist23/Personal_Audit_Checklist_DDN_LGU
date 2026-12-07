@@ -66,14 +66,15 @@ test('Save tapped twice creates one Admin', async () => {
   expect(await admins()).toBe(1);
 });
 
-test('after saving, the Recovery Code is shown once and "I wrote it down" opens Checklists', async () => {
+test('after saving, the Recovery Code is shown once and "I wrote it down" opens the Dashboard', async () => {
   await renderRouter('./src/app');
   await screen.findByText('Create first Admin');
   await fillAdminForm();
   await user.press(screen.getByRole('button', { name: 'Save' }));
   expect(await screen.findByText(/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/)).toBeTruthy();
   await user.press(screen.getByRole('button', { name: 'I wrote it down' }));
-  expect(await screen.findByRole('button', { name: '+ New checklist' })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: /^Date: / })).toBeTruthy();
+  expect(screen.getByRole('button', { name: /^Present, \d+$/ })).toBeTruthy();
   expect(screen.queryByText('Your Recovery Code')).toBeNull();
 });
 
@@ -94,14 +95,14 @@ test('wrong login shows "Incorrect username or password"', async () => {
   expect(await screen.findByText('Incorrect username or password')).toBeTruthy();
 });
 
-test('correct login opens Checklists, Logout on Account returns to Login and the tabs are unreachable', async () => {
+test('correct login opens the Dashboard, Logout on Account returns to Login and the tabs are unreachable', async () => {
   await withAdmin();
   await renderRouter('./src/app');
   await screen.findByRole('button', { name: 'Log in' });
   await user.type(screen.getByLabelText('Username'), 'ADMIN');
   await user.type(screen.getByLabelText('Password'), 'secret1');
   await user.press(screen.getByRole('button', { name: 'Log in' }));
-  await screen.findByRole('button', { name: '+ New checklist' });
+  await screen.findByRole('button', { name: /^Date: / });
   await user.press(screen.getByLabelText(/^Account, tab/));
   await user.press(await screen.findByRole('button', { name: 'Log out' }));
   expect(await screen.findByRole('button', { name: 'Log in' })).toBeTruthy();
