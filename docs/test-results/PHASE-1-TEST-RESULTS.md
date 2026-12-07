@@ -1,5 +1,3 @@
-BLOCKED: semi-manual E2E in Expo Go not yet run by the user.
-
 # Phase 1 — Export, print, and share a Checklist: test results
 
 Date: 2026-12-07
@@ -9,15 +7,15 @@ E2E driver: semi-manual, Expo Go on the user's phone. The user's pass report is 
 
 Test scope: as planned. Full E2E run: yes, because the phase adds dependencies (expo-print, expo-sharing, expo-file-system, fflate). Regression: US-10 (the Checklist screen changed), covered by the full run.
 
-## E2E results (filled in from the user's report)
+## E2E results (user's report, 2026-12-07)
 
 | Script | Result |
 |---|---|
-| tracer | pending |
-| US-1 | pending |
-| US-2 | pending |
-| US-9 | pending |
-| US-10 | pending |
-| US-14 | pending |
-| US-16 | pending |
-| CW-2 | pending |
+| tracer | pass |
+| US-1 | pass |
+| US-2 | pass |
+| US-9 | pass |
+| US-10 | pass |
+| US-14 | pass |
+| US-16 | pass |
+| CW-2 | pass |

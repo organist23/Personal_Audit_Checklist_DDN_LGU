@@ -101,3 +101,13 @@ test('the PDF page is Legal landscape with the same table, text escaped', () => 
   expect(html).toContain('LGU/Office: HRMO');
   expect((html.match(/☑/g) ?? []).length).toBe(3);
 });
+
+test('"#" and "%" in an Office name are replaced too, so the file link stays valid', () => {
+  expect(exportName('MSWD #1 100%', '2026-12-07', '08:10', 'pdf')).toBe('MSWD -1 100-_2026-12-07_0810.pdf');
+});
+
+test('control characters pasted into Remarks are dropped, so Excel can open the file', () => {
+  const c = { ...hrmo, entries: [entry(1, { remarks: 'late\u000b bus\u0001' })] };
+  expect(text(sheetXml(c), 'M8')).toBe('late bus');
+  expect(checklistHtml(c)).toContain('late bus');
+});

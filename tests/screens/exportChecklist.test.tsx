@@ -132,3 +132,16 @@ test('two quick taps on Share Excel make one file', async () => {
   await act(async () => release('file:///cache/HRMO_2026-12-07_0810.xlsx'));
   expect(writeXlsx).toHaveBeenCalledTimes(1);
 });
+
+test('editing a mark while the export buttons are open closes them, so an export never skips unsaved marks', async () => {
+  await open();
+  await press('Export ▾');
+  await markJoanne();
+  expect(screen.queryByRole('button', { name: 'Share PDF' })).toBeNull();
+  await press('Save');
+  await screen.findByText('Saved');
+  await press('Export ▾');
+  expect(screen.getByRole('button', { name: 'Share PDF' })).toBeTruthy();
+  await press('Mark all unmarked Present ✓');
+  expect(screen.queryByRole('button', { name: 'Share PDF' })).toBeNull();
+});

@@ -14,7 +14,7 @@ const SUMMARY = ['Total Employees', 'Present', 'Absent', 'Late', 'TO', 'PLS', 'O
 export type Summary = { total: number; present: number; absent: number; late: number; to: number; pls: number; leave: number; offset: number };
 
 export function exportName(officeName: string, date: string, time: string, ext: 'xlsx' | 'pdf'): string {
-  return `${officeName.replace(/[\\/:*?"<>|]/g, '-')}_${date}_${time.replace(':', '')}.${ext}`;
+  return `${officeName.replace(/[\\/:*?"<>|#%]/g, '-')}_${date}_${time.replace(':', '')}.${ext}`;
 }
 
 export function dailySummary(entries: Entry[]): Summary {
@@ -25,7 +25,8 @@ export function dailySummary(entries: Entry[]): Summary {
   };
 }
 
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+// XML 1.0 forbids most control characters, and Excel calls such a file corrupt.
+const esc = (s: string) => s.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 
 // One row of cell texts per sheet row, shared by the .xlsx and the PDF.
 function rows(c: Checklist) {

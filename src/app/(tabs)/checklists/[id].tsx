@@ -32,6 +32,7 @@ export default function ChecklistScreen() {
   const [loadError, setLoadError] = useState('');
   const running = useRef(false);
   // Counts edits so a save only clears "unsaved" if nothing changed while it ran.
+  // Edits also close the export buttons, so an export never skips unsaved marks.
   const edits = useRef(0);
   const [panel, setPanel] = useState(false);
   const [exporting, setExporting] = useState<Action | null>(null);
@@ -75,6 +76,7 @@ export default function ChecklistScreen() {
     });
     edits.current++;
     setDirty(true);
+    setPanel(false);
     setMessage('');
   }, []);
 
@@ -82,6 +84,7 @@ export default function ChecklistScreen() {
     setEntries((list) => list.map((e) => (e.mark ? e : { ...e, mark: 'P' })));
     edits.current++;
     setDirty(true);
+    setPanel(false);
     setMessage('');
   }
 
