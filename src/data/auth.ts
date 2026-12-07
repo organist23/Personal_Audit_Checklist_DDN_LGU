@@ -1,5 +1,5 @@
 import { getRandomBytes } from 'expo-crypto';
-import type { Db } from './db';
+import { writeTx, type Db } from './db';
 import { hashSecret, verifySecret } from './hash';
 
 type Field = 'fullName' | 'username' | 'password' | 'confirm';
@@ -38,7 +38,7 @@ export async function createFirstAdmin(
   const passwordHash = hashSecret(input.password);
   const recoveryHash = hashSecret(normalizeCode(recoveryCode));
   let adminId = 0;
-  await db.withTransactionAsync(async () => {
+  await writeTx(db, async () => {
     if (await hasAnyAdmin(db)) return;
     adminId = (
       await db.runAsync(
