@@ -107,3 +107,46 @@ test('correct login opens Checklists, Logout on Account returns to Login and the
   expect(await screen.findByRole('button', { name: 'Log in' })).toBeTruthy();
   await waitFor(async () => expect(await mockDb.getFirstAsync('SELECT * FROM session')).toBeNull());
 });
+
+test('if the data cannot be opened, the app says so instead of loading forever', async () => {
+  mockDb = { ...openTestDb(), execAsync: async () => { throw new Error('disk I/O error'); } } as Db;
+  await renderRouter('./src/app', { initialUrl: '/' });
+  expect(await screen.findByText(/Could not open the app's data/)).toBeTruthy();
+});
+
+const failOn = (method: keyof Db, sql: RegExp) => {
+  const real = (mockDb as any)[method].bind(mockDb);
+  (mockDb as any)[method] = (q: any, ...a: any[]) =>
+    typeof q === 'string' && sql.test(q) ? Promise.reject(new Error('database is locked')) : real(q, ...a);
+};
+
+test('a storage error on Create first Admin shows "Could not save. Try again."', async () => {
+  await renderRouter('./src/app');
+  await screen.findByText('Create first Admin');
+  await fillAdminForm();
+  mockDb.withTransactionAsync = () => Promise.reject(new Error('database is locked'));
+  await user.press(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByText('Could not save. Try again.')).toBeTruthy();
+});
+
+test('a storage error on Log in shows "Could not log in. Try again."', async () => {
+  await withAdmin();
+  await renderRouter('./src/app');
+  await screen.findByRole('button', { name: 'Log in' });
+  failOn('getFirstAsync', /password_hash/);
+  await user.type(screen.getByLabelText('Username'), 'admin');
+  await user.type(screen.getByLabelText('Password'), 'secret1');
+  await user.press(screen.getByRole('button', { name: 'Log in' }));
+  expect(await screen.findByText('Could not log in. Try again.')).toBeTruthy();
+});
+
+test('a storage error on Log out shows "Could not log out. Try again." and the button works again', async () => {
+  await withAdmin();
+  await mockDb.runAsync('INSERT INTO session (id, admin_id) VALUES (1, 1)');
+  await renderRouter('./src/app', { initialUrl: '/account' });
+  const button = await screen.findByRole('button', { name: 'Log out' });
+  failOn('runAsync', /DELETE FROM session/);
+  await user.press(button);
+  expect(await screen.findByText('Could not log out. Try again.')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Log out' }).props.accessibilityState?.busy).not.toBe(true);
+});

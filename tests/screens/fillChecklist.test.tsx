@@ -141,3 +141,51 @@ test('leaving with unsaved changes asks "Discard changes?" and Cancel keeps the 
   expect(screen.getByText('LGU/Office: HRMO')).toBeTruthy();
   expect(selected('Present ✓', JOANNE)).toBe(true);
 });
+
+test('a mark changed while Save is running stays unsaved and still asks "Discard changes?"', async () => {
+  const alert = jest.spyOn(Alert, 'alert');
+  await renderRouter('./src/app', { initialUrl: '/checklists' });
+  await act(async () => router.push(`/checklists/${checklistId}`));
+  await screen.findByText('LGU/Office: HRMO');
+  let release!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  const tx = mockDb.withTransactionAsync.bind(mockDb);
+  mockDb.withTransactionAsync = async (task) => { await gate; return tx(task); };
+  await user.press(btn('Present ✓', JOANNE));
+  await user.press(screen.getByRole('button', { name: 'Save' }));
+  await user.press(btn('Absent ✗', RELITA));
+  await act(async () => release());
+  expect(await screen.findByText('Saved')).toBeTruthy();
+  expect((await entryOf(RELITA)).mark).toBeNull();
+  await act(async () => router.back());
+  expect(alert).toHaveBeenCalledWith('Discard changes?', expect.any(String), expect.any(Array));
+});
+
+test('a Checklist that does not exist shows a message instead of loading forever', async () => {
+  await renderRouter('./src/app', { initialUrl: '/checklists/999' });
+  expect(await screen.findByText('Could not open this Checklist.')).toBeTruthy();
+});
+
+test('an Entry with an error stays visible after Save even when the filter would hide it', async () => {
+  const j = await entryOf(JOANNE);
+  await mockDb.runAsync("UPDATE entries SET time_in = '13:00', time_out = '08:00' WHERE id = ?", j.id);
+  await open();
+  await user.type(screen.getByLabelText('Search name'), 'banao');
+  await user.press(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByText('Time Out is earlier than Time In')).toBeTruthy();
+  expect(screen.getByText(JOANNE)).toBeTruthy();
+});
+
+test('logging out with unsaved marks asks "Discard changes?" and Cancel keeps you logged in', async () => {
+  const alert = jest.spyOn(Alert, 'alert');
+  await renderRouter('./src/app', { initialUrl: '/checklists' });
+  await act(async () => router.push(`/checklists/${checklistId}`));
+  await screen.findByText('LGU/Office: HRMO');
+  await user.press(btn('Present ✓', JOANNE));
+  await user.press(screen.getByLabelText(/^Account, tab/));
+  await user.press(await screen.findByRole('button', { name: 'Log out' }));
+  expect(alert).toHaveBeenCalledWith('Discard changes?', expect.any(String), expect.any(Array));
+  const buttons = alert.mock.calls[0][2] as { text: string; onPress?: () => void }[];
+  await act(async () => buttons.find((b) => b.text === 'Cancel')?.onPress?.());
+  expect(await mockDb.getFirstAsync('SELECT * FROM session')).not.toBeNull();
+});

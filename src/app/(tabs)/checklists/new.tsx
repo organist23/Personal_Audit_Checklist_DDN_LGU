@@ -19,11 +19,14 @@ export default function NewChecklist() {
   const [when, setWhen] = useState(nowManila);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const running = useRef(false);
 
   useFocusEffect(
     useCallback(() => {
-      listActiveOffices(db).then(setOffices);
+      listActiveOffices(db)
+        .then(setOffices)
+        .catch(() => setLoadError('Could not load Offices.'));
     }, [db]),
   );
 
@@ -55,6 +58,8 @@ export default function NewChecklist() {
       const r = await startChecklist(db, officeId, when.date, when.time);
       if (!r.ok) return setError(r.error);
       router.replace(`/checklists/${r.checklistId}`);
+    } catch {
+      setError('Could not start the Checklist. Try again.');
     } finally {
       running.current = false;
       setBusy(false);
@@ -64,6 +69,7 @@ export default function NewChecklist() {
   return (
     <ScrollView contentContainerStyle={ui.screen}>
       <Text style={ui.heading} accessibilityRole="header">Choose an Office</Text>
+      {!!loadError && <Text style={ui.error} accessibilityLiveRegion="polite">{loadError}</Text>}
       <View accessibilityRole="radiogroup">
         {offices?.map((o) => {
           const selected = o.id === officeId;
