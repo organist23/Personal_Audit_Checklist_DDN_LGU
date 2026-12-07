@@ -1,5 +1,3 @@
-BLOCKED: rerun US-11, US-13, US-15 in Expo Go after the step 10 fixes (47bdbea).
-
 # Phase 2 — Dashboard and Checklist history: test results
 
 Date: 2026-12-07
@@ -38,6 +36,8 @@ Test scope: as planned. Full E2E run: yes, because the phase changes the Checkli
 - Deferred minors: "Edited by" shows time without date (approved Decision 4). The Office filter can keep an archived Office while its label says All (possible only after Phase 4).
 - Security review: no findings. SQL uses bound parameters, export HTML and XML are escaped, file names are cleaned, Permanent Delete needs the typed Office name.
 - Suite after fixes: `npm test` → 143/143.
+
+Rerun after the step 10 fixes (user's report, 2026-12-07): US-11 pass, US-13 pass, US-15 pass.
 
 ## Spec coverage
 
