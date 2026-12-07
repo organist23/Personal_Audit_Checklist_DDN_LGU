@@ -109,3 +109,52 @@ export async function saveEntries(
   });
   return { ok: true };
 }
+
+export type ChecklistRow = {
+  id: number;
+  officeName: string;
+  date: string;
+  time: string;
+  employeeCount: number;
+  markedCount: number;
+  editedBy: string | null;
+  editedAt: string | null;
+};
+
+export function listChecklists(db: Db, filter: { officeId?: number; date?: string }): Promise<ChecklistRow[]> {
+  return db.getAllAsync<ChecklistRow>(
+    `SELECT c.id, o.name AS officeName, c.date, c.time, COUNT(n.id) AS employeeCount, COUNT(n.mark) AS markedCount,
+            a.full_name AS editedBy, c.edited_at AS editedAt
+     FROM checklists c JOIN offices o ON o.id = c.office_id LEFT JOIN entries n ON n.checklist_id = c.id
+     LEFT JOIN admins a ON a.id = c.edited_by
+     WHERE (? IS NULL OR c.office_id = ?) AND (? IS NULL OR c.date = ?)
+     GROUP BY c.id ORDER BY c.date DESC, c.time DESC, o.sort_order`,
+    filter.officeId ?? null, filter.officeId ?? null, filter.date ?? null, filter.date ?? null,
+  );
+}
+
+const SLOT_TAKEN = 'This Office already has a Checklist at that date and time.' as const;
+
+export async function moveChecklist(
+  db: Db,
+  id: number,
+  date: string,
+  time: string,
+): Promise<{ ok: true } | { ok: false; error: typeof SLOT_TAKEN }> {
+  let taken = false;
+  await writeTx(db, async () => {
+    taken = !!(await db.getFirstAsync(
+      'SELECT 1 FROM checklists WHERE office_id = (SELECT office_id FROM checklists WHERE id = ?) AND date = ? AND time = ? AND id <> ?',
+      id, date, time, id,
+    ));
+    if (!taken) await db.runAsync('UPDATE checklists SET date = ?, time = ? WHERE id = ?', date, time, id);
+  });
+  return taken ? { ok: false, error: SLOT_TAKEN } : { ok: true };
+}
+
+// Permanent Delete: Entries go with it (ON DELETE CASCADE).
+export async function deleteChecklist(db: Db, id: number): Promise<void> {
+  await writeTx(db, async () => {
+    await db.runAsync('DELETE FROM checklists WHERE id = ?', id);
+  });
+}

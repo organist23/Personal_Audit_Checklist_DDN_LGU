@@ -1,5 +1,5 @@
 import { createFirstAdmin } from '../../src/data/auth';
-import { getChecklist, listActiveOffices, saveEntries, startChecklist } from '../../src/data/checklists';
+import { deleteChecklist, getChecklist, listActiveOffices, listChecklists, moveChecklist, saveEntries, startChecklist } from '../../src/data/checklists';
 import type { Db } from '../../src/data/db';
 import { migrate, seedIfEmpty } from '../../src/data/schema';
 import { openTestDb } from '../support/nodeDb';
@@ -138,4 +138,47 @@ test('transfer keeps past Entries with the old Office', async () => {
   expect(c.officeName).toBe('HRMO');
   expect(c.entries.map((e) => e.name)).toContain('JOANNE M. ESTRADA');
   expect((await getChecklist(db, (await start('HRMO', '2026-12-08')).checklistId)).entries).toHaveLength(9);
+});
+
+describe('Checklist history', () => {
+  let hrmo810: number;
+  beforeEach(async () => {
+    hrmo810 = (await start('HRMO', '2026-12-07', '08:10')).checklistId;
+    await start('HRMO', '2026-12-07', '13:00');
+    await start('MSWDO', '2026-12-06', '08:00');
+    const c = await getChecklist(db, hrmo810);
+    await saveEntries(db, hrmo810, adminId, [{ ...c.entries[0], mark: 'P' }, { ...c.entries[1], mark: 'A' }]);
+  });
+  const label = (r: { officeName: string; date: string; time: string }) => `${r.officeName} ${r.date} ${r.time}`;
+
+  test('Checklists are listed newest first with counts and who edited', async () => {
+    const rows = await listChecklists(db, {});
+    expect(rows.map(label)).toEqual(['HRMO 2026-12-07 13:00', 'HRMO 2026-12-07 08:10', 'MSWDO 2026-12-06 08:00']);
+    expect(rows[1]).toMatchObject({ id: hrmo810, employeeCount: 10, markedCount: 2, editedBy: 'Ana Cruz' });
+    expect(rows[1].editedAt).toEqual(expect.any(String));
+    expect(rows[0]).toMatchObject({ markedCount: 0, editedBy: null });
+  });
+
+  test('filters by Office and by date narrow the list', async () => {
+    expect(await listChecklists(db, { officeId: await officeId('HRMO') })).toHaveLength(2);
+    expect((await listChecklists(db, { date: '2026-12-06' })).map(label)).toEqual(['MSWDO 2026-12-06 08:00']);
+    expect(await listChecklists(db, { officeId: await officeId('HRMO'), date: '2026-12-06' })).toHaveLength(0);
+  });
+
+  test('moving to a date and time this Office already has is refused and changes nothing', async () => {
+    expect(await moveChecklist(db, hrmo810, '2026-12-07', '13:00')).toEqual({ ok: false, error: 'This Office already has a Checklist at that date and time.' });
+    expect(await getChecklist(db, hrmo810)).toMatchObject({ date: '2026-12-07', time: '08:10' });
+  });
+
+  test('moving to a free date and time moves the Checklist', async () => {
+    expect(await moveChecklist(db, hrmo810, '2026-12-08', '07:00')).toEqual({ ok: true });
+    expect(label((await listChecklists(db, {}))[0])).toBe('HRMO 2026-12-08 07:00');
+  });
+
+  test('Permanent Delete removes the Checklist and its Entries only', async () => {
+    await deleteChecklist(db, hrmo810);
+    expect(await db.getFirstAsync('SELECT id FROM checklists WHERE id = ?', hrmo810)).toBeNull();
+    expect(((await db.getFirstAsync('SELECT COUNT(*) n FROM entries WHERE checklist_id = ?', hrmo810)) as any).n).toBe(0);
+    expect(await listChecklists(db, {})).toHaveLength(2);
+  });
 });
