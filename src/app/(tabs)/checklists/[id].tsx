@@ -193,12 +193,12 @@ export default function ChecklistScreen() {
   }
 
   async function move(date: string, time: string) {
-    if (moveRunning.current) return;
+    if (moveRunning.current || !admin) return;
     moveRunning.current = true;
     setMoving(true);
     setMessage('');
     try {
-      const r = await moveChecklist(db, Number(id), date, time);
+      const r = await moveChecklist(db, Number(id), date, time, admin.id);
       if (!r.ok) return setMessage(r.error);
       setChecklist((c) => c && { ...c, date, time });
       setMessage(`Moved to ${formatDate(date)} · ${formatTime(time)}`);

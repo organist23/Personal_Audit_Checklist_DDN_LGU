@@ -174,13 +174,17 @@ describe('Checklist history', () => {
   });
 
   test('moving to a date and time this Office already has is refused and changes nothing', async () => {
-    expect(await moveChecklist(db, hrmo810, '2026-12-07', '13:00')).toEqual({ ok: false, error: 'This Office already has a Checklist at that date and time.' });
+    expect(await moveChecklist(db, hrmo810, '2026-12-07', '13:00', adminId)).toEqual({ ok: false, error: 'This Office already has a Checklist at that date and time.' });
     expect(await getChecklist(db, hrmo810)).toMatchObject({ date: '2026-12-07', time: '08:10' });
   });
 
-  test('moving to a free date and time moves the Checklist', async () => {
-    expect(await moveChecklist(db, hrmo810, '2026-12-08', '07:00')).toEqual({ ok: true });
-    expect(label((await listChecklists(db, {}))[0])).toBe('HRMO 2026-12-08 07:00');
+  test('moving to a free date and time moves the Checklist and records who moved it', async () => {
+    const hrmo1300 = (await listChecklists(db, {}))[0];
+    expect(hrmo1300).toMatchObject({ time: '13:00', editedBy: null });
+    expect(await moveChecklist(db, hrmo1300.id, '2026-12-08', '07:00', adminId)).toEqual({ ok: true });
+    const moved = (await listChecklists(db, {}))[0];
+    expect(moved).toMatchObject({ id: hrmo1300.id, date: '2026-12-08', time: '07:00', editedBy: 'Ana Cruz' });
+    expect(moved.editedAt).toEqual(expect.any(String));
   });
 
   test('Permanent Delete removes the Checklist and its Entries only', async () => {

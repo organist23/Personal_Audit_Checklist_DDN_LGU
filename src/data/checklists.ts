@@ -151,6 +151,7 @@ export async function moveChecklist(
   id: number,
   date: string,
   time: string,
+  adminId: number,
 ): Promise<{ ok: true } | { ok: false; error: typeof SLOT_TAKEN }> {
   let taken = false;
   await writeTx(db, async () => {
@@ -158,7 +159,13 @@ export async function moveChecklist(
       'SELECT 1 FROM checklists WHERE office_id = (SELECT office_id FROM checklists WHERE id = ?) AND date = ? AND time = ? AND id <> ?',
       id, date, time, id,
     ));
-    if (!taken) await db.runAsync('UPDATE checklists SET date = ?, time = ? WHERE id = ?', date, time, id);
+    // A move is an edit (US-11), so it updates last edited by / at.
+    if (!taken) {
+      await db.runAsync(
+        'UPDATE checklists SET date = ?, time = ?, edited_by = ?, edited_at = ? WHERE id = ?',
+        date, time, adminId, new Date().toISOString(), id,
+      );
+    }
   });
   return taken ? { ok: false, error: SLOT_TAKEN } : { ok: true };
 }

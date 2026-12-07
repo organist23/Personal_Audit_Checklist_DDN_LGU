@@ -96,13 +96,20 @@ function sheet(c: Checklist): string {
 </worksheet>`;
 }
 
-// Excel sheet names: at most 31 characters, none of \ / ? * [ ] :, unique ignoring case.
+// Cut to a length without leaving half of an emoji (a lone surrogate is invalid in the file).
+const cut = (s: string, max: number) => {
+  const t = s.slice(0, max);
+  return /[\uD800-\uDBFF]$/.test(t) ? t.slice(0, -1) : t;
+};
+
+// Excel sheet names: at most 31 characters, none of \ / ? * [ ] :, no apostrophe at either end,
+// not the reserved "History", unique ignoring case.
 export function tabNames(names: string[]): string[] {
-  const used = new Set<string>();
+  const used = new Set<string>(['HISTORY']);
   return names.map((name) => {
-    const base = name.replace(/[\\/?*[\]:]/g, '-').slice(0, 31) || 'Office';
+    const base = cut(name.replace(/[\\/?*[\]:]/g, '-').replace(/^'+/, ''), 31).replace(/'+$/, '') || 'Office';
     let tab = base;
-    for (let n = 2; used.has(tab.toUpperCase()); n++) tab = `${base.slice(0, 31 - ` (${n})`.length)} (${n})`;
+    for (let n = 2; used.has(tab.toUpperCase()); n++) tab = `${cut(base, 31 - ` (${n})`.length)} (${n})`;
     used.add(tab.toUpperCase());
     return tab;
   });

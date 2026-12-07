@@ -92,7 +92,7 @@ export default function Checklists() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.background }}>
       <FlatList
-        data={rows ?? []}
+        data={error ? [] : (rows ?? [])}
         keyExtractor={(r) => String(r.id)}
         contentContainerStyle={{ padding: theme.space[3] }}
         ListHeaderComponent={
@@ -131,7 +131,7 @@ export default function Checklists() {
             {!rows && !error && <ActivityIndicator color={theme.color.accent} accessibilityLabel="Loading" />}
           </View>
         }
-        ListEmptyComponent={rows ? <Text style={styles.empty}>No Checklists match.</Text> : undefined}
+        ListEmptyComponent={rows && !error ? <Text style={styles.empty}>No Checklists match.</Text> : undefined}
         renderItem={({ item: c }) => (
           <Pressable
             accessibilityRole="button"

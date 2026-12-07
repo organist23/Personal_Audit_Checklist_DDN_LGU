@@ -99,6 +99,16 @@ describe('Checklists list', () => {
     expect(await screen.findByRole('button', { name: /^MSWDO, / })).toBeTruthy();
   });
 
+  test('when loading fails, the error shows and no old cards stay under the new filter', async () => {
+    await openList();
+    jest.spyOn(mockDb, 'getAllAsync').mockRejectedValueOnce(new Error('disk I/O error'));
+    await user.press(button('Office: All'));
+    await user.press(screen.getByRole('radio', { name: 'MSWDO' }));
+    expect(await screen.findByText('Could not load the Checklists.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /, \d+ Employees/ })).toBeNull();
+    expect(screen.queryByText('No Checklists match.')).toBeNull();
+  });
+
   test('tapping a card opens that Checklist', async () => {
     await openList();
     await user.press(button(/^MSWDO, December 6, 2026/));

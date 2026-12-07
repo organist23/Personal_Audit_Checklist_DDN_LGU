@@ -1,6 +1,6 @@
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { listActiveOffices } from '../../../data/checklists';
 import { dashboard, listStatuses, type CountKey } from '../../../data/dashboard';
@@ -27,9 +27,16 @@ export default function Dashboard() {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState('');
   const [picking, setPicking] = useState(false);
+  // Until the Admin picks a date, the Dashboard follows today, even if the app stayed open overnight.
+  const picked = useRef(false);
 
   useFocusEffect(
     useCallback(() => {
+      const today = nowManila().date;
+      if (!picked.current && date !== today) {
+        setDate(today);
+        return;
+      }
       let live = true;
       setError('');
       Promise.all([dashboard(db, date, { officeId: officeId ?? undefined, statusId: statusId ?? undefined }), listActiveOffices(db), listStatuses(db)])
@@ -52,7 +59,9 @@ export default function Dashboard() {
       mode: 'date',
       value: new Date(y, m - 1, d),
       onChange: (event, value) => {
-        if (event.type === 'set' && value) setDate(toYmd(value));
+        if (event.type !== 'set' || !value) return;
+        picked.current = true;
+        setDate(toYmd(value));
       },
     });
   }
@@ -99,7 +108,7 @@ export default function Dashboard() {
         {!!error && <Text style={ui.error} accessibilityLiveRegion="polite">{error}</Text>}
         {!data && !error && <ActivityIndicator color={theme.color.accent} accessibilityLabel="Loading" />}
 
-        {data && (
+        {data && !error && (
           <>
             <View style={styles.tiles}>
               {COUNTS.map(({ key, label, color }) => (

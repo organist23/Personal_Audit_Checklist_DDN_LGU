@@ -113,6 +113,23 @@ test('a count of zero shows "No Employees."', async () => {
   expect(await screen.findByText('No Employees.')).toBeTruthy();
 });
 
+test('left open overnight, the Dashboard shows the new day when the Admin comes back to it', async () => {
+  await open();
+  jest.setSystemTime(new Date('2026-12-08T01:00:00Z'));
+  await user.press(screen.getByRole('button', { name: /^Checklists, tab/ }));
+  await user.press(screen.getByRole('button', { name: /^Dashboard, tab/ }));
+  expect(await screen.findByRole('button', { name: 'Date: Tue, Dec 8 2026' })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: 'Present, 0' })).toBeTruthy();
+});
+
+test('when loading fails, the error shows and no old counts stay under the new filter', async () => {
+  await open();
+  jest.spyOn(mockDb, 'getAllAsync').mockRejectedValueOnce(new Error('disk I/O error'));
+  await user.press(screen.getByRole('radio', { name: 'Job Order' }));
+  expect(await screen.findByText('Could not load the Dashboard.')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /^Present, / })).toBeNull();
+});
+
 test('tabs are Dashboard, Checklists, Account in that order', async () => {
   await open();
   const tabs = screen.getAllByRole('button', { name: /, tab, / }).map((t) => t.props.accessibilityLabel.split(',')[0]);

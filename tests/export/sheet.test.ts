@@ -135,6 +135,8 @@ describe('All-Offices export', () => {
     expect(tabNames(['HRMO', 'A/B:C', '', 'X'.repeat(40), 'HRMO'])).toEqual(['HRMO', 'A-B-C', 'Office', 'X'.repeat(31), 'HRMO (2)']);
     expect(tabNames(['HRMO', 'hrmo', 'HRMO'])).toEqual(['HRMO', 'hrmo (2)', 'HRMO (3)']);
     expect(tabNames(['Y'.repeat(31), 'Y'.repeat(31)])).toEqual(['Y'.repeat(31), `${'Y'.repeat(27)} (2)`]);
+    // Excel also refuses an apostrophe at either end, the reserved name History, and half of an emoji.
+    expect(tabNames(["'NEW' ANNEX'", 'history', `${'Z'.repeat(30)}😀`])).toEqual(["NEW' ANNEX", 'history (2)', 'Z'.repeat(30)]);
   });
 
   test('the PDF starts each Office after the first on a new page', () => {
