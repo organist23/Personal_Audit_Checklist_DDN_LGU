@@ -29,11 +29,16 @@ CREATE TABLE entries (
 PRAGMA user_version = 1;
 `;
 
+// Recovery Code shown but not yet confirmed as written down (a killed app gets a new one).
+const V2 = `ALTER TABLE admins ADD COLUMN recovery_pending INTEGER NOT NULL DEFAULT 0;
+PRAGMA user_version = 2;`;
+
 export async function migrate(db: Db): Promise<void> {
   await db.execAsync('PRAGMA foreign_keys = ON');
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
   // All-or-nothing, so an app killed mid-setup can finish it on the next launch.
   if ((row?.user_version ?? 0) < 1) await db.withTransactionAsync(() => db.execAsync(V1));
+  if ((row?.user_version ?? 0) < 2) await db.withTransactionAsync(() => db.execAsync(V2));
 }
 
 export async function seedIfEmpty(db: Db): Promise<void> {

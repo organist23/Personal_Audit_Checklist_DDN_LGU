@@ -68,3 +68,13 @@ test('a setup interrupted halfway leaves no tables behind, so the next launch ca
   await seedIfEmpty(db);
   expect(await count(db, 'SELECT COUNT(*) n FROM offices')).toBe(21);
 });
+
+test('a version 1 database upgrades to version 2 with no Recovery Code pending for existing Admins', async () => {
+  const db = openTestDb();
+  await migrate(db);
+  await db.execAsync('ALTER TABLE admins DROP COLUMN recovery_pending; PRAGMA user_version = 1');
+  await db.runAsync("INSERT INTO admins (full_name, username, password_hash, recovery_hash, created_at) VALUES ('A', 'a', 'x', 'y', 'z')");
+  await migrate(db);
+  expect(await db.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 2 });
+  expect(await db.getFirstAsync('SELECT recovery_pending p FROM admins')).toEqual({ p: 0 });
+});

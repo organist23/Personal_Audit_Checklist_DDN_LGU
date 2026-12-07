@@ -1,4 +1,4 @@
-import { createFirstAdmin, currentAdmin, hasAnyAdmin, login, logout } from '../../src/data/auth';
+import { confirmRecoveryCode, createFirstAdmin, currentAdmin, hasAnyAdmin, login, logout, recoverPassword, reissueRecoveryCode } from '../../src/data/auth';
 import { migrate } from '../../src/data/schema';
 import { openTestDb } from '../support/nodeDb';
 
@@ -114,4 +114,71 @@ test('archived Admin with a stored session is not current', async () => {
   await createFirstAdmin(d, good);
   await d.runAsync("UPDATE admins SET archived_at = '2026-12-07'");
   expect(await currentAdmin(d)).toBeNull();
+});
+
+describe('Forgot password', () => {
+  const WRONG = 'Username or Recovery Code is incorrect';
+  let d: any;
+  let code: string;
+  let id: number;
+  const hashes = () => d.getFirstAsync('SELECT password_hash, recovery_hash FROM admins WHERE id = ?', id);
+  const pending = async () => (await d.getFirstAsync('SELECT recovery_pending p FROM admins WHERE id = ?', id)).p;
+  beforeEach(async () => {
+    d = await db();
+    const r = await createFirstAdmin(d, good);
+    if (!r.ok) throw new Error('expected ok');
+    code = r.recoveryCode;
+    id = r.adminId;
+  });
+  const recover = (patch: Partial<{ username: string; code: string; password: string; confirm: string }> = {}) =>
+    recoverPassword(d, { username: 'admin', code, password: 'newpass1', confirm: 'newpass1', ...patch });
+
+  test('a new Recovery Code is pending until the Admin confirms writing it down', async () => {
+    expect(await pending()).toBe(1);
+    expect((await currentAdmin(d))?.recoveryPending).toBe(true);
+    await confirmRecoveryCode(d, id);
+    expect(await pending()).toBe(0);
+    expect((await currentAdmin(d))?.recoveryPending).toBe(false);
+  });
+
+  test('the right code, typed in lower case without dashes, sets the new password and gives a new code', async () => {
+    await confirmRecoveryCode(d, id);
+    const r = await recover({ code: code.replace(/-/g, '').toLowerCase(), username: 'ADMIN' });
+    if (!r.ok) throw new Error(JSON.stringify(r.errors));
+    expect(r.adminId).toBe(id);
+    expect(r.recoveryCode).not.toBe(code);
+    expect((await login(d, 'admin', 'newpass1')).ok).toBe(true);
+    expect((await login(d, 'admin', 'secret1')).ok).toBe(false);
+    expect(await pending()).toBe(1);
+  });
+
+  test('a spent code is rejected', async () => {
+    expect((await recover()).ok).toBe(true);
+    expect(await recover({ password: 'other12', confirm: 'other12' })).toEqual({ ok: false, errors: { code: WRONG } });
+    expect((await login(d, 'admin', 'newpass1')).ok).toBe(true);
+  });
+
+  test('wrong username, wrong code, or an archived Admin give one message and change nothing', async () => {
+    const before = await hashes();
+    expect(await recover({ username: 'nobody' })).toEqual({ ok: false, errors: { code: WRONG } });
+    expect(await recover({ code: 'AAAA-AAAA-AAAA' })).toEqual({ ok: false, errors: { code: WRONG } });
+    await d.runAsync("UPDATE admins SET archived_at = '2026-12-07' WHERE id = ?", id);
+    expect(await recover()).toEqual({ ok: false, errors: { code: WRONG } });
+    expect(await hashes()).toEqual(before);
+  });
+
+  test('a short or mismatched new password gives a field error and changes nothing', async () => {
+    const before = await hashes();
+    expect(await recover({ password: '12345', confirm: '12345' })).toEqual({ ok: false, errors: { password: 'Password must be at least 6 characters' } });
+    expect(await recover({ confirm: 'newpass2' })).toEqual({ ok: false, errors: { confirm: 'Passwords do not match' } });
+    expect(await hashes()).toEqual(before);
+  });
+
+  test('a reissued code replaces the old one', async () => {
+    const fresh = await reissueRecoveryCode(d, id);
+    expect(fresh).not.toBe(code);
+    expect(await pending()).toBe(1);
+    expect((await recover()).ok).toBe(false);
+    expect((await recover({ code: fresh })).ok).toBe(true);
+  });
 });
