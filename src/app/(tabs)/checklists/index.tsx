@@ -5,7 +5,7 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from '
 import { latestChecklists, listActiveOffices, listChecklists, type ChecklistRow } from '../../../data/checklists';
 import { useSession } from '../../../data/DbProvider';
 import { printFile, shareFile, writeAllPdf, writeAllXlsx } from '../../../export/files';
-import { formatDate, formatTime, nowManila } from '../../../time';
+import { formatDate, formatTime, nowManila, toYmd } from '../../../time';
 import { Button } from '../../../ui/Button';
 import { OptionSheet, type Option } from '../../../ui/OptionSheet';
 import { ui } from '../../../ui/styles';
@@ -17,7 +17,6 @@ const ALL_ACTIONS: { action: Action; label: string }[] = [
   { action: 'print', label: 'Print all offices (PDF)' },
   { action: 'pdf', label: 'Share all offices (PDF)' },
 ];
-const pad = (n: number) => String(n).padStart(2, '0');
 // edited_at is stored in UTC; the card shows Manila time.
 const editedTime = (iso: string) => formatTime(new Date(Date.parse(iso) + 8 * 3600_000).toISOString().slice(11, 16));
 
@@ -57,7 +56,7 @@ export default function Checklists() {
       mode: 'date',
       value: new Date(y, m - 1, d),
       onChange: (event, value) => {
-        if (event.type === 'set' && value) setDate(`${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`);
+        if (event.type === 'set' && value) setDate(toYmd(value));
       },
     });
   }

@@ -3,16 +3,15 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { listActiveOffices } from '../../../data/checklists';
-import { dashboard, listStatuses, type CountKey, type Counts } from '../../../data/dashboard';
+import { dashboard, listStatuses, type CountKey } from '../../../data/dashboard';
 import { useSession } from '../../../data/DbProvider';
-import { formatDay, formatTime, nowManila } from '../../../time';
+import { formatDay, formatTime, nowManila, toYmd } from '../../../time';
 import { COUNTS } from '../../../ui/counts';
 import { OptionSheet, type Option } from '../../../ui/OptionSheet';
 import { ui } from '../../../ui/styles';
 import { theme } from '../../../ui/theme';
 
 type Data = Awaited<ReturnType<typeof dashboard>>;
-const pad = (n: number) => String(n).padStart(2, '0');
 // "JOB ORDER" -> "Job Order", "CO-TERMINOUS" -> "Co-terminous".
 const titleCase = (s: string) => s.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
 const OFFICE_COUNTS = COUNTS.filter((c) => c.key !== 'LATE' && c.key !== 'UNMARKED');
@@ -53,7 +52,7 @@ export default function Dashboard() {
       mode: 'date',
       value: new Date(y, m - 1, d),
       onChange: (event, value) => {
-        if (event.type === 'set' && value) setDate(`${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`);
+        if (event.type === 'set' && value) setDate(toYmd(value));
       },
     });
   }
@@ -67,7 +66,6 @@ export default function Dashboard() {
   }
 
   const officeLabel = offices.find((o) => o.id === officeId)?.label ?? 'All offices';
-  const counts = (c: Counts, key: CountKey) => c[key];
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.background }}>
@@ -139,11 +137,11 @@ export default function Dashboard() {
                       <Pressable
                         key={key}
                         accessibilityRole="button"
-                        accessibilityLabel={`${o.name}, ${label}, ${counts(o.counts, key)}`}
+                        accessibilityLabel={`${o.name}, ${label}, ${o.counts[key]}`}
                         onPress={() => showNames(key, o.id)}
                         style={styles.count}
                       >
-                        <Text style={[styles.countText, { color }]}>{`${SHORT[key]} ${counts(o.counts, key)}`}</Text>
+                        <Text style={[styles.countText, { color }]}>{`${SHORT[key]} ${o.counts[key]}`}</Text>
                       </Pressable>
                     ))}
                   </View>

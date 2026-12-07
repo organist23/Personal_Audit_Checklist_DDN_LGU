@@ -13,7 +13,7 @@ import {
 } from '../../../data/checklists';
 import { useSession } from '../../../data/DbProvider';
 import { printFile, shareFile, writePdf, writeXlsx } from '../../../export/files';
-import { formatDate, formatTime } from '../../../time';
+import { formatDate, formatTime, toHm, toYmd } from '../../../time';
 import { Button } from '../../../ui/Button';
 import { EntryCard } from '../../../ui/EntryCard';
 import { TextField } from '../../../ui/TextField';
@@ -21,7 +21,6 @@ import { ui } from '../../../ui/styles';
 import { theme } from '../../../ui/theme';
 
 type Action = 'xlsx' | 'print' | 'pdf';
-const pad = (n: number) => String(n).padStart(2, '0');
 const ACTIONS: { action: Action; label: string }[] = [
   { action: 'xlsx', label: 'Share Excel (.xlsx)' },
   { action: 'print', label: 'Print PDF' },
@@ -180,13 +179,13 @@ export default function ChecklistScreen() {
       value,
       onChange: (event, day) => {
         if (event.type !== 'set' || !day) return;
-        const date = `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
+        const date = toYmd(day);
         DateTimePickerAndroid.open({
           mode: 'time',
           value,
           is24Hour: false,
           onChange: (e, t) => {
-            if (e.type === 'set' && t) move(date, `${pad(t.getHours())}:${pad(t.getMinutes())}`);
+            if (e.type === 'set' && t) move(date, toHm(t));
           },
         });
       },
