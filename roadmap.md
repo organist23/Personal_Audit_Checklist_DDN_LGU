@@ -73,7 +73,12 @@ Covers US-3, US-4.
 
 **Done when:** a locked-out Admin regains access with the Recovery Code, the spent code is rejected, and the last active Admin cannot be archived. System spec CW-3 passes.
 
-### Phase 4 — Manage Offices, Employment Statuses, and Employees NEXT
+### Phase 4 — Manage Offices, Employment Statuses, and Employees DONE
+
+Merged 2026-12-07: 250cd7e (PR #6).
+Verified: `npm test` 215/215, typecheck clean, Android bundle exports. The user ran the full semi-manual E2E set (tracer, US-1, US-2, US-6 to US-16, CW-1, CW-2) in Expo Go, all pass (`docs/test-results/PHASE-4-TEST-RESULTS.md`).
+Shipped as: `src/data/manage.ts` (listItems, saveItem, setItemArchived, moveItem, itemInUse, deleteItem for Offices and Employment Statuses; listEmployees, saveEmployee, setEmployeeArchived, employeeInUse, deleteEmployee), `src/ui/ConfirmDelete.tsx` (typed-name Permanent Delete dialog, also used by the Checklist screen), `src/ui/ItemList.tsx`, `src/ui/EmployeeList.tsx`, and the Manage tab (`manage/index.tsx`, `item.tsx`, `employee.tsx`). Dashboard and Checklists filters reset to All when their Office or Status is archived.
+Conventions later phases inherit: Permanent Delete is offered only on archived items, checks for users before opening `ConfirmDelete`, and checks again inside its write. Editing an Employee's name or Position shows on past Checklists, but a Status or Office change does not. List screens show only their latest load.
 
 Replaces the fixed starting data with Admin-managed lists.
 Covers US-6, US-7, US-8.
