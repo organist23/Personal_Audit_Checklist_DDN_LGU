@@ -1,6 +1,6 @@
 import { strFromU8, unzipSync } from 'fflate';
 import type { Checklist, Entry } from '../../src/data/checklists';
-import { checklistHtml, checklistXlsx, dailySummary, exportName } from '../../src/export/sheet';
+import { allOfficesHtml, checklistHtml, checklistXlsx, dailySummary, exportName, tabNames, workbookXlsx } from '../../src/export/sheet';
 
 const entry = (no: number, patch: Partial<Entry> = {}): Entry => ({
   id: no, no, employeeId: no, name: `EMPLOYEE ${no}`, status: 'JOB ORDER',
@@ -112,4 +112,35 @@ test('control characters pasted into Remarks are dropped, so Excel can open the 
   const c = { ...hrmo, entries: [entry(1, { remarks: 'late\u000b bus\u0001' })] };
   expect(text(sheetXml(c), 'M8')).toBe('late bus');
   expect(checklistHtml(c)).toContain('late bus');
+});
+
+describe('All-Offices export', () => {
+  const mswdo: Checklist = { ...hrmo, id: 2, officeName: 'MSWDO', time: '13:00', entries: hrmo.entries.slice(0, 2) };
+
+  test('a workbook of 2 Checklists has one sheet per Office, in order', () => {
+    const files = unzipSync(workbookXlsx([hrmo, mswdo]));
+    expect(strFromU8(files['xl/worksheets/sheet1.xml'])).toContain('LGU/Office: HRMO');
+    expect(strFromU8(files['xl/worksheets/sheet2.xml'])).toContain('LGU/Office: MSWDO');
+    const book = strFromU8(files['xl/workbook.xml']);
+    expect([...book.matchAll(/<sheet name="([^"]*)" sheetId="(\d+)" r:id="(rId\d+)"\/>/g)].map((m) => m.slice(1))).toEqual([
+      ['HRMO', '1', 'rId1'],
+      ['MSWDO', '2', 'rId2'],
+    ]);
+    const rels = strFromU8(files['xl/_rels/workbook.xml.rels']);
+    expect(rels).toContain('Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"');
+    expect(strFromU8(files['[Content_Types].xml']).match(/PartName="\/xl\/worksheets\/sheet\d\.xml"/g)).toHaveLength(2);
+  });
+
+  test('tab names drop forbidden characters, fit 31 characters, are never empty, and never repeat', () => {
+    expect(tabNames(['HRMO', 'A/B:C', '', 'X'.repeat(40), 'HRMO'])).toEqual(['HRMO', 'A-B-C', 'Office', 'X'.repeat(31), 'HRMO (2)']);
+    expect(tabNames(['HRMO', 'hrmo', 'HRMO'])).toEqual(['HRMO', 'hrmo (2)', 'HRMO (3)']);
+    expect(tabNames(['Y'.repeat(31), 'Y'.repeat(31)])).toEqual(['Y'.repeat(31), `${'Y'.repeat(27)} (2)`]);
+  });
+
+  test('the PDF starts each Office after the first on a new page', () => {
+    const html = allOfficesHtml([hrmo, mswdo]);
+    expect(html.match(/<h1>LGU EMPLOYEES DAILY ATTENDANCE MONITORING SHEET<\/h1>/g)).toHaveLength(2);
+    expect(html.match(/page-break-before: always/g)).toHaveLength(1);
+    expect(html.indexOf('LGU/Office: HRMO')).toBeLessThan(html.indexOf('LGU/Office: MSWDO'));
+  });
 });

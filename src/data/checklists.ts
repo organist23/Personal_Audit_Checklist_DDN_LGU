@@ -87,6 +87,17 @@ export async function getChecklist(db: Db, id: number): Promise<Checklist> {
   return { ...c, entries };
 }
 
+// The latest Checklist of each Office on the date, in Office order (All-Offices export, US-15).
+export async function latestChecklists(db: Db, date: string): Promise<Checklist[]> {
+  const ids = await db.getAllAsync<{ id: number }>(
+    `SELECT c.id FROM checklists c JOIN offices o ON o.id = c.office_id
+     WHERE c.date = ? AND c.time = (SELECT MAX(c2.time) FROM checklists c2 WHERE c2.office_id = c.office_id AND c2.date = c.date)
+     ORDER BY o.sort_order`,
+    date,
+  );
+  return Promise.all(ids.map((r) => getChecklist(db, r.id)));
+}
+
 export async function saveEntries(
   db: Db,
   checklistId: number,

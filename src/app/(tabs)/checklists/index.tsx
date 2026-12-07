@@ -1,15 +1,22 @@
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { listActiveOffices, listChecklists, type ChecklistRow } from '../../../data/checklists';
+import { latestChecklists, listActiveOffices, listChecklists, type ChecklistRow } from '../../../data/checklists';
 import { useSession } from '../../../data/DbProvider';
+import { printFile, shareFile, writeAllPdf, writeAllXlsx } from '../../../export/files';
 import { formatDate, formatTime, nowManila } from '../../../time';
 import { Button } from '../../../ui/Button';
 import { OptionSheet, type Option } from '../../../ui/OptionSheet';
 import { ui } from '../../../ui/styles';
 import { theme } from '../../../ui/theme';
 
+type Action = 'xlsx' | 'print' | 'pdf';
+const ALL_ACTIONS: { action: Action; label: string }[] = [
+  { action: 'xlsx', label: 'Share all offices (.xlsx)' },
+  { action: 'print', label: 'Print all offices (PDF)' },
+  { action: 'pdf', label: 'Share all offices (PDF)' },
+];
 const pad = (n: number) => String(n).padStart(2, '0');
 // edited_at is stored in UTC; the card shows Manila time.
 const editedTime = (iso: string) => formatTime(new Date(Date.parse(iso) + 8 * 3600_000).toISOString().slice(11, 16));
@@ -22,11 +29,15 @@ export default function Checklists() {
   const [rows, setRows] = useState<ChecklistRow[] | null>(null);
   const [error, setError] = useState('');
   const [picking, setPicking] = useState(false);
+  const [exporting, setExporting] = useState<Action | null>(null);
+  const [exportMessage, setExportMessage] = useState('');
+  const exportRunning = useRef(false);
 
   useFocusEffect(
     useCallback(() => {
       let live = true;
       setError('');
+      setExportMessage('');
       Promise.all([listChecklists(db, { officeId: officeId ?? undefined, date: date ?? undefined }), listActiveOffices(db)])
         .then(([r, o]) => {
           if (!live) return;
@@ -49,6 +60,31 @@ export default function Checklists() {
         if (event.type === 'set' && value) setDate(`${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`);
       },
     });
+  }
+
+  async function exportAll(action: Action) {
+    if (exportRunning.current || !date) return;
+    exportRunning.current = true;
+    setExporting(action);
+    setExportMessage('');
+    try {
+      let uri: string;
+      try {
+        const cs = await latestChecklists(db, date);
+        if (!cs.length) return setExportMessage('No Checklist exists that date.');
+        uri = action === 'xlsx' ? await writeAllXlsx(date, cs) : await writeAllPdf(date, cs);
+      } catch (e) {
+        // The cause shows in the Expo terminal; the Admin sees a plain message.
+        console.warn('Export failed:', e);
+        setExportMessage('Could not create the file. Try again.');
+        return;
+      }
+      // Android rejects only when the dialog is dismissed: that is a cancel, not an error.
+      await (action === 'print' ? printFile(uri) : shareFile(uri)).catch(() => undefined);
+    } finally {
+      exportRunning.current = false;
+      setExporting(null);
+    }
   }
 
   const officeLabel = offices.find((o) => o.id === officeId)?.label ?? 'All';
@@ -76,6 +112,22 @@ export default function Checklists() {
                 </Pressable>
               )}
             </View>
+            {date && (
+              <View style={[ui.card, styles.allCard]}>
+                <Text style={styles.office}>{`All offices · ${formatDate(date)}`}</Text>
+                {ALL_ACTIONS.map(({ action, label }) => (
+                  <Button
+                    key={action}
+                    label={label}
+                    variant="ghost"
+                    onPress={() => exportAll(action)}
+                    loading={exporting === action}
+                    disabled={!!exporting && exporting !== action}
+                  />
+                ))}
+                {!!exportMessage && <Text style={styles.exportMessage} accessibilityLiveRegion="polite">{exportMessage}</Text>}
+              </View>
+            )}
             {!!error && <Text style={ui.error} accessibilityLiveRegion="polite">{error}</Text>}
             {!rows && !error && <ActivityIndicator color={theme.color.accent} accessibilityLabel="Loading" />}
           </View>
@@ -120,5 +172,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: theme.color.card, borderWidth: 1, borderColor: theme.color.border, borderRadius: theme.radius.md, padding: theme.space[3], marginBottom: theme.space[2] },
   office: { fontFamily: theme.font.bold, fontSize: theme.size.md, color: theme.color.foreground },
   small: { fontFamily: theme.font.regular, fontSize: 12, color: theme.color.mutedForeground, marginTop: 2 },
+  allCard: { gap: theme.space[2] },
+  exportMessage: { fontFamily: theme.font.bold, fontSize: theme.size.sm, color: theme.color.destructive, textAlign: 'center' },
   empty: { fontFamily: theme.font.regular, fontSize: theme.size.md, color: theme.color.mutedForeground, textAlign: 'center', marginTop: theme.space[5] },
 });

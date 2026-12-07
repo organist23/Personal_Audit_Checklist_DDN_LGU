@@ -1,5 +1,5 @@
 import { createFirstAdmin } from '../../src/data/auth';
-import { deleteChecklist, getChecklist, listActiveOffices, listChecklists, moveChecklist, saveEntries, startChecklist } from '../../src/data/checklists';
+import { deleteChecklist, getChecklist, latestChecklists, listActiveOffices, listChecklists, moveChecklist, saveEntries, startChecklist } from '../../src/data/checklists';
 import type { Db } from '../../src/data/db';
 import { migrate, seedIfEmpty } from '../../src/data/schema';
 import { openTestDb } from '../support/nodeDb';
@@ -150,6 +150,14 @@ describe('Checklist history', () => {
     await saveEntries(db, hrmo810, adminId, [{ ...c.entries[0], mark: 'P' }, { ...c.entries[1], mark: 'A' }]);
   });
   const label = (r: { officeName: string; date: string; time: string }) => `${r.officeName} ${r.date} ${r.time}`;
+
+  test('the All-Offices export takes the latest Checklist of each Office that date, in Office order', async () => {
+    await start('MSWDO', '2026-12-07', '09:00');
+    const cs = await latestChecklists(db, '2026-12-07');
+    expect(cs.map(label)).toEqual(['HRMO 2026-12-07 13:00', 'MSWDO 2026-12-07 09:00']);
+    expect(cs[0].entries).toHaveLength(10);
+    expect(await latestChecklists(db, '2026-12-08')).toEqual([]);
+  });
 
   test('Checklists are listed newest first with counts and who edited', async () => {
     const rows = await listChecklists(db, {});

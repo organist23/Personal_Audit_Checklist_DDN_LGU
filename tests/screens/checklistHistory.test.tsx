@@ -5,11 +5,21 @@ import { createFirstAdmin } from '../../src/data/auth';
 import { getChecklist, saveEntries, startChecklist } from '../../src/data/checklists';
 import type { Db } from '../../src/data/db';
 import { migrate, seedIfEmpty } from '../../src/data/schema';
+import { printFile, shareFile, writeAllPdf, writeAllXlsx } from '../../src/export/files';
 import { openTestDb } from '../support/nodeDb';
 
 jest.mock('expo-crypto', () => ({ getRandomBytes: (n: number) => new Uint8Array(require('crypto').randomBytes(n)) }));
 let mockDb: Db;
 jest.mock('expo-sqlite', () => ({ openDatabaseAsync: async () => mockDb }));
+// files.ts is tested on its own; here the native print and share calls are the outer boundary.
+jest.mock('../../src/export/files', () => ({
+  writeXlsx: jest.fn(),
+  writePdf: jest.fn(),
+  writeAllXlsx: jest.fn(async () => 'file:///cache/All-Offices_2026-12-07.xlsx'),
+  writeAllPdf: jest.fn(async () => 'file:///cache/All-Offices_2026-12-07.pdf'),
+  printFile: jest.fn(async () => undefined),
+  shareFile: jest.fn(async () => undefined),
+}));
 // The native picker is the outer boundary: each test says which value the Admin picks.
 jest.mock('@react-native-community/datetimepicker', () => ({ DateTimePickerAndroid: { open: jest.fn() } }));
 const pickerOpen = DateTimePickerAndroid.open as jest.Mock;
@@ -27,6 +37,7 @@ async function start(office: string, date: string, time: string) {
 }
 
 beforeEach(async () => {
+  jest.clearAllMocks();
   pickerOpen.mockReset();
   mockDb = openTestDb();
   await migrate(mockDb);
@@ -92,6 +103,47 @@ describe('Checklists list', () => {
     await openList();
     await user.press(button(/^MSWDO, December 6, 2026/));
     expect(await screen.findByText('LGU/Office: MSWDO')).toBeTruthy();
+  });
+});
+
+describe('All-Offices export', () => {
+  const chooseDate = async (d: Date) => {
+    await openList();
+    willPick(d);
+    await user.press(button('Date: Any'));
+  };
+
+  test('with a date chosen, Share all offices (.xlsx) exports the latest Checklist of each Office and shares it', async () => {
+    await chooseDate(new Date(2026, 11, 7));
+    expect(await screen.findByText('All offices · December 7, 2026')).toBeTruthy();
+    await user.press(button('Share all offices (.xlsx)'));
+    expect(writeAllXlsx).toHaveBeenCalledTimes(1);
+    const [date, cs] = (writeAllXlsx as jest.Mock).mock.calls[0];
+    expect(date).toBe('2026-12-07');
+    expect(cs.map((c: any) => [c.officeName, c.time, c.entries.length])).toEqual([['HRMO', '13:00', 10]]);
+    expect(shareFile).toHaveBeenCalledWith('file:///cache/All-Offices_2026-12-07.xlsx');
+  });
+
+  test('Print all offices (PDF) prints and Share all offices (PDF) shares the PDF', async () => {
+    await chooseDate(new Date(2026, 11, 7));
+    await user.press(await screen.findByRole('button', { name: 'Print all offices (PDF)' }));
+    expect(printFile).toHaveBeenCalledWith('file:///cache/All-Offices_2026-12-07.pdf');
+    await user.press(button('Share all offices (PDF)'));
+    expect(writeAllPdf).toHaveBeenCalledTimes(2);
+    expect(shareFile).toHaveBeenCalledWith('file:///cache/All-Offices_2026-12-07.pdf');
+  });
+
+  test('a date with no Checklist says so and writes no file', async () => {
+    await chooseDate(new Date(2026, 11, 8));
+    await user.press(await screen.findByRole('button', { name: 'Share all offices (.xlsx)' }));
+    expect(await screen.findByText('No Checklist exists that date.')).toBeTruthy();
+    expect(writeAllXlsx).not.toHaveBeenCalled();
+    expect(shareFile).not.toHaveBeenCalled();
+  });
+
+  test('with no date chosen there is no All-Offices card', async () => {
+    await openList();
+    expect(screen.queryByRole('button', { name: 'Share all offices (.xlsx)' })).toBeNull();
   });
 });
 

@@ -96,20 +96,37 @@ function sheet(c: Checklist): string {
 </worksheet>`;
 }
 
+// Excel sheet names: at most 31 characters, none of \ / ? * [ ] :, unique ignoring case.
+export function tabNames(names: string[]): string[] {
+  const used = new Set<string>();
+  return names.map((name) => {
+    const base = name.replace(/[\\/?*[\]:]/g, '-').slice(0, 31) || 'Office';
+    let tab = base;
+    for (let n = 2; used.has(tab.toUpperCase()); n++) tab = `${base.slice(0, 31 - ` (${n})`.length)} (${n})`;
+    used.add(tab.toUpperCase());
+    return tab;
+  });
+}
+
 export function checklistXlsx(c: Checklist): Uint8Array {
-  // Excel sheet names: at most 31 characters, none of \ / ? * [ ] :
-  const tab = esc(c.officeName.replace(/[\\/?*[\]:]/g, '-').slice(0, 31));
+  return workbookXlsx([c]);
+}
+
+// One sheet per Checklist, in the order given.
+export function workbookXlsx(cs: Checklist[]): Uint8Array {
+  const tabs = tabNames(cs.map((c) => c.officeName));
+  const n = cs.map((_, i) => i + 1);
   return zipSync({
     '[Content_Types].xml': strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`),
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${n.map((i) => `<Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`),
     '_rels/.rels': strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`),
     'xl/workbook.xml': strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${tab}" sheetId="1" r:id="rId1"/></sheets></workbook>`),
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${n.map((i) => `<sheet name="${esc(tabs[i - 1])}" sheetId="${i}" r:id="rId${i}"/>`).join('')}</sheets></workbook>`),
     'xl/_rels/workbook.xml.rels': strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`),
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${n.map((i) => `<Relationship Id="rId${i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i}.xml"/>`).join('')}<Relationship Id="rId${cs.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`),
     'xl/styles.xml': strToU8(STYLES),
-    'xl/worksheets/sheet1.xml': strToU8(sheet(c)),
+    ...Object.fromEntries(cs.map((c, i) => [`xl/worksheets/sheet${i + 1}.xml`, strToU8(sheet(c))])),
   });
 }
 
@@ -119,8 +136,28 @@ const TD_CLASS = ['no', 'nm', 'nm', 'tm', 'tm', 'mk', 'mk', 'mk', 'mk', 'mk', 'm
 
 // zoom 0.9: Excel's fit-to-one-page-wide shrinks these widths to about 90% on Legal landscape, so the PDF does the same.
 export function checklistHtml(c: Checklist): string {
+  return allOfficesHtml([c]);
+}
+
+const td = (v: string, cls: string) => `<td class="${cls}">${esc(v)}</td>`;
+
+function officeHtml(c: Checklist, newPage: boolean): string {
   const { entries, counts, info } = rows(c);
-  const td = (v: string, cls: string) => `<td class="${cls}">${esc(v)}</td>`;
+  return `<section${newPage ? ' style="page-break-before: always"' : ''}>
+<h1>${TITLE}</h1>
+${info.map((t) => `<p class="info">${esc(t)}</p>`).join('')}
+<br>
+<table class="grid"><colgroup>${PCT.map((p) => `<col style="width:${p}%">`).join('')}</colgroup>
+<tr>${HEADERS.map((h) => `<th>${esc(h)}</th>`).join('')}</tr>
+${entries.map((cells) => `<tr>${cells.map((v, j) => td(v, TD_CLASS[j])).join('')}</tr>`).join('\n')}
+</table>
+<h2>Daily Summary</h2>
+<table class="grid sum"><tr>${SUMMARY.map((h) => `<th>${h}</th>`).join('')}</tr><tr>${counts.map((v) => `<td>${v}</td>`).join('')}</tr></table>
+</section>`;
+}
+
+// Each Office after the first starts on a new page.
+export function allOfficesHtml(cs: Checklist[]): string {
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
 @page { size: legal landscape; margin: 0.25in; }
 body { zoom: 0.9; margin: 0; font-family: Calibri, Carlito, Arial, sans-serif; }
@@ -139,14 +176,6 @@ h2 { font-size: 13.5pt; font-weight: bold; margin: 24pt 0 12pt; }
 .sum th { font-size: 11pt; height: 29pt; }
 .sum td { font-size: 11pt; text-align: center; height: 34pt; }
 </style></head><body>
-<h1>${TITLE}</h1>
-${info.map((t) => `<p class="info">${esc(t)}</p>`).join('')}
-<br>
-<table class="grid"><colgroup>${PCT.map((p) => `<col style="width:${p}%">`).join('')}</colgroup>
-<tr>${HEADERS.map((h) => `<th>${esc(h)}</th>`).join('')}</tr>
-${entries.map((cells) => `<tr>${cells.map((v, j) => td(v, TD_CLASS[j])).join('')}</tr>`).join('\n')}
-</table>
-<h2>Daily Summary</h2>
-<table class="grid sum"><tr>${SUMMARY.map((h) => `<th>${h}</th>`).join('')}</tr><tr>${counts.map((v) => `<td>${v}</td>`).join('')}</tr></table>
+${cs.map((c, i) => officeHtml(c, i > 0)).join('\n')}
 </body></html>`;
 }
