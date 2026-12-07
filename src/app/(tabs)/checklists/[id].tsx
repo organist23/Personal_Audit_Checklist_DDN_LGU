@@ -1,7 +1,7 @@
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { router, Stack, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   deleteChecklist,
   getChecklist,
@@ -15,6 +15,7 @@ import { useSession } from '../../../data/DbProvider';
 import { printFile, shareFile, writePdf, writeXlsx } from '../../../export/files';
 import { formatDate, formatTime, toHm, toYmd } from '../../../time';
 import { Button } from '../../../ui/Button';
+import { ConfirmDelete } from '../../../ui/ConfirmDelete';
 import { EntryCard } from '../../../ui/EntryCard';
 import { TextField } from '../../../ui/TextField';
 import { ui } from '../../../ui/styles';
@@ -49,7 +50,6 @@ export default function ChecklistScreen() {
   const [moving, setMoving] = useState(false);
   const moveRunning = useRef(false);
   const [confirming, setConfirming] = useState(false);
-  const [typed, setTyped] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const [deleted, setDeleted] = useState(false);
@@ -229,7 +229,6 @@ export default function ChecklistScreen() {
 
   function closeConfirm() {
     setConfirming(false);
-    setTyped('');
     setDeleteError('');
   }
 
@@ -294,28 +293,15 @@ export default function ChecklistScreen() {
           <Button label="Delete checklist" variant="destructive" onPress={() => setConfirming(true)} style={{ marginTop: theme.space[4] }} />
         }
       />
-      <Modal visible={confirming} transparent animationType="fade" onRequestClose={closeConfirm}>
-        <View style={styles.scrim}>
-          <View style={[ui.card, styles.dialog]}>
-            <Text style={styles.dialogText}>
-              {`Delete the ${checklist.officeName} Checklist of ${formatDate(checklist.date)} at ${formatTime(checklist.time)}? Its Entries are removed for good.`}
-            </Text>
-            <TextField label={`Type ${checklist.officeName} to confirm`} value={typed} onChangeText={setTyped} autoCapitalize="characters" />
-            {!!deleteError && <Text style={ui.error} accessibilityLiveRegion="polite">{deleteError}</Text>}
-            <View style={styles.bar}>
-              <Button label="Cancel" variant="ghost" onPress={closeConfirm} style={{ flex: 1 }} />
-              <Button
-                label="Delete"
-                variant="destructive"
-                onPress={remove}
-                loading={deleting}
-                disabled={typed.trim().toUpperCase() !== checklist.officeName.trim().toUpperCase()}
-                style={{ flex: 1 }}
-              />
-            </View>
-          </View>
-        </View>
-      </Modal>
+      <ConfirmDelete
+        visible={confirming}
+        message={`Delete the ${checklist.officeName} Checklist of ${formatDate(checklist.date)} at ${formatTime(checklist.time)}? Its Entries are removed for good.`}
+        confirmText={checklist.officeName}
+        onCancel={closeConfirm}
+        onConfirm={remove}
+        busy={deleting}
+        error={deleteError}
+      />
       <View style={styles.sticky}>
         {!!message && (
           <Text
@@ -354,9 +340,6 @@ const styles = StyleSheet.create({
   bandTitle: { fontFamily: theme.font.bold, fontSize: theme.size.lg, color: theme.color.onPrimary },
   bandSub: { fontFamily: theme.font.regular, fontSize: theme.size.sm, color: '#CBD5E1', marginTop: 2 },
   change: { minHeight: 44, marginTop: theme.space[2], alignSelf: 'flex-start' },
-  scrim: { flex: 1, justifyContent: 'center', padding: theme.space[4], backgroundColor: theme.color.scrim },
-  dialog: { marginBottom: 0 },
-  dialogText: { fontFamily: theme.font.regular, fontSize: theme.size.md, color: theme.color.foreground, lineHeight: 24, marginBottom: theme.space[4] },
   progress: { height: 6, backgroundColor: theme.color.secondary, borderRadius: 3, marginTop: theme.space[2] },
   progressFill: { height: 6, backgroundColor: '#7DD3FC', borderRadius: 3 },
   filters: { flexDirection: 'row', alignItems: 'flex-end', gap: theme.space[2] },

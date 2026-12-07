@@ -85,6 +85,18 @@ test('the Office filter shows only that Office', async () => {
   expect(screen.getByLabelText('HRMO card')).toBeTruthy();
 });
 
+test('an Office picked in the filter and then archived resets the filter to All offices', async () => {
+  await open();
+  await user.press(button('Office: All offices'));
+  await user.press(screen.getByRole('radio', { name: 'HRMO' }));
+  await screen.findByRole('button', { name: 'Office: HRMO' });
+  await mockDb.runAsync("UPDATE offices SET archived_at = '2026-12-07' WHERE name = 'HRMO'");
+  await user.press(screen.getByLabelText(/^Checklists, tab/));
+  await user.press(screen.getByLabelText(/^Dashboard, tab/));
+  expect(await screen.findByRole('button', { name: 'Office: All offices' })).toBeTruthy();
+  expect(screen.getByLabelText('MSWDO card')).toBeTruthy();
+});
+
 test('tapping a total lists the Employees behind it with Office', async () => {
   await open();
   await user.press(button('Absent, 1'));
@@ -132,8 +144,8 @@ test('when loading fails, the error shows and no old counts stay under the new f
   expect(screen.queryByRole('button', { name: /^Present, / })).toBeNull();
 });
 
-test('tabs are Dashboard, Checklists, Account in that order', async () => {
+test('tabs are Dashboard, Checklists, Manage, Account in that order', async () => {
   await open();
   const tabs = screen.getAllByRole('button', { name: /, tab, / }).map((t) => t.props.accessibilityLabel.split(',')[0]);
-  expect(tabs).toEqual(['Dashboard', 'Checklists', 'Account']);
+  expect(tabs).toEqual(['Dashboard', 'Checklists', 'Manage', 'Account']);
 });
