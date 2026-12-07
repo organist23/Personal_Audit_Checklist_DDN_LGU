@@ -58,7 +58,7 @@ export default function Dashboard() {
     });
   }
 
-  function showNames(key: CountKey, forOffice?: number) {
+  function showNames(key: CountKey | 'ALL', forOffice?: number) {
     const office = forOffice ?? officeId;
     router.push({
       pathname: '/dashboard/names',
@@ -120,12 +120,19 @@ export default function Dashboard() {
             <Text style={styles.section}>Per office · latest check · tap a count to see names</Text>
             {data.offices.map((o) => (
               <View key={o.id} style={styles.card} accessibilityLabel={`${o.name} card`}>
-                <View style={styles.row}>
-                  <Text style={styles.office}>{o.name}</Text>
+                <Pressable
+                  // A "Not checked" Office has no list to open, so it is plain text, not a button.
+                  accessibilityRole={o.time ? 'button' : undefined}
+                  accessibilityLabel={o.time ? `${o.name}, all Employees` : undefined}
+                  disabled={!o.time}
+                  onPress={() => showNames('ALL', o.id)}
+                  style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
+                >
+                  <Text style={styles.office}>{o.time ? `${o.name} ›` : o.name}</Text>
                   <Text style={styles.small}>
                     {o.time ? `${formatTime(o.time)}${o.counts.UNMARKED ? ` · ${o.counts.UNMARKED} unmarked` : ''}` : 'Not checked'}
                   </Text>
-                </View>
+                </Pressable>
                 {o.time && (
                   <View style={styles.counts}>
                     {OFFICE_COUNTS.map(({ key, label, color }) => (
@@ -181,7 +188,7 @@ const styles = StyleSheet.create({
   tileLabel: { fontFamily: theme.font.regular, fontSize: 12, color: theme.color.mutedForeground },
   section: { fontFamily: theme.font.regular, fontSize: 12, color: theme.color.mutedForeground, marginBottom: theme.space[2] },
   card: { backgroundColor: theme.color.card, borderWidth: 1, borderColor: theme.color.border, borderRadius: theme.radius.md, padding: theme.space[3], marginBottom: theme.space[2] },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: theme.space[2] },
+  row: { minHeight: 44, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: theme.space[2] },
   office: { flex: 1, fontFamily: theme.font.bold, fontSize: theme.size.md, color: theme.color.foreground },
   small: { fontFamily: theme.font.regular, fontSize: 12, color: theme.color.mutedForeground },
   counts: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: theme.space[2] },

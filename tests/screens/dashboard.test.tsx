@@ -96,6 +96,16 @@ test("tapping an Office's count lists that Office's Employees", async () => {
   expect(await screen.findByText('REZABEL M. CAGA')).toBeTruthy();
 });
 
+test("tapping a checked Office's name lists all its Employees with their marks", async () => {
+  await open();
+  expect(screen.queryByRole('button', { name: 'MSWDO, all Employees' })).toBeNull();
+  await user.press(button('HRMO, all Employees'));
+  expect(await screen.findByText('JOANNE M. ESTRADA')).toBeTruthy();
+  expect(screen.getByText('HRMO · PERMANENT · Absent')).toBeTruthy();
+  expect(screen.getByText('HRMO · JOB ORDER · Present · Late')).toBeTruthy();
+  expect(screen.getAllByText(/ · Unmarked$/)).toHaveLength(3);
+});
+
 test('a count of zero shows "No Employees."', async () => {
   await open();
   await user.press(screen.getByRole('radio', { name: 'Job Order' }));

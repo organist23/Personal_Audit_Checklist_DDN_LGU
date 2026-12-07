@@ -12,7 +12,7 @@ type Row = Awaited<ReturnType<typeof dashboardNames>>[number];
 
 export default function Names() {
   const { db } = useSession();
-  const p = useLocalSearchParams<{ date: string; key: CountKey; officeId?: string; statusId?: string }>();
+  const p = useLocalSearchParams<{ date: string; key: CountKey | 'ALL'; officeId?: string; statusId?: string }>();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState('');
 
@@ -27,7 +27,7 @@ export default function Names() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.background }}>
-      <Stack.Screen options={{ title: `${countLabel(p.key)} · ${formatDate(p.date)}` }} />
+      <Stack.Screen options={{ title: `${p.key === 'ALL' ? 'All Employees' : countLabel(p.key)} · ${formatDate(p.date)}` }} />
       {!!error && <Text style={[ui.error, { padding: theme.space[4] }]} accessibilityLiveRegion="polite">{error}</Text>}
       {!rows && !error && <ActivityIndicator style={{ marginTop: theme.space[5] }} color={theme.color.accent} accessibilityLabel="Loading" />}
       {rows && (
@@ -39,7 +39,10 @@ export default function Names() {
           renderItem={({ item }) => (
             <View style={styles.card}>
               <Text style={styles.name}>{item.name}</Text>
-              <Text style={styles.small}>{`${item.office} · ${item.status}`}</Text>
+              <Text style={styles.small}>
+                {`${item.office} · ${item.status}`}
+                {p.key === 'ALL' && ` · ${countLabel(item.mark ?? 'UNMARKED')}${item.mark === 'P' && item.late ? ` · ${item.late === 'LATE' ? 'Late' : 'UT'}` : ''}`}
+              </Text>
               {!!item.remarks && <Text style={styles.remarks}>{item.remarks}</Text>}
             </View>
           )}

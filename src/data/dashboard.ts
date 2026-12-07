@@ -1,3 +1,4 @@
+import type { Late, Mark } from './checklists';
 import type { Db } from './db';
 import { displayName } from './names';
 
@@ -49,20 +50,20 @@ export async function dashboard(
 export async function dashboardNames(
   db: Db,
   date: string,
-  key: CountKey,
+  key: CountKey | 'ALL',
   filter: DashboardFilter,
-): Promise<{ name: string; office: string; status: string; remarks: string }[]> {
+): Promise<{ name: string; office: string; status: string; remarks: string; mark: Mark | null; late: Late | null }[]> {
   const rows = await db.getAllAsync<any>(
     `WITH ${LATEST}
-     SELECT e.first, e.middle, e.last, e.ext, o.name AS office, s.name AS status, n.remarks
+     SELECT e.first, e.middle, e.last, e.ext, o.name AS office, s.name AS status, n.remarks, n.mark, n.late
      FROM latest l JOIN offices o ON o.id = l.office_id JOIN entries n ON n.checklist_id = l.id
      JOIN employees e ON e.id = n.employee_id JOIN employment_statuses s ON s.id = n.status_id
-     WHERE o.archived_at IS NULL AND ${WHEN[key]} AND (? IS NULL OR n.status_id = ?) AND (? IS NULL OR o.id = ?)
+     WHERE o.archived_at IS NULL AND ${key === 'ALL' ? '1' : WHEN[key]} AND (? IS NULL OR n.status_id = ?) AND (? IS NULL OR o.id = ?)
      ORDER BY o.sort_order, n.sort_no`,
     date, filter.statusId ?? null, filter.statusId ?? null, filter.officeId ?? null, filter.officeId ?? null,
   );
-  return rows.map(({ first, middle, last, ext, office, status, remarks }) => ({
-    name: displayName({ first, middle, last, ext }), office, status, remarks,
+  return rows.map(({ first, middle, last, ext, office, status, remarks, mark, late }) => ({
+    name: displayName({ first, middle, last, ext }), office, status, remarks, mark, late,
   }));
 }
 

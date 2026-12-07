@@ -72,11 +72,19 @@ test('Employment Status and Office filters change every count', async () => {
 });
 
 test('a count lists the Employees behind it with Office and Remarks', async () => {
-  expect(await dashboardNames(db, '2026-12-07', 'A', {})).toEqual([{ name: 'JOANNE M. ESTRADA', office: 'HRMO', status: 'PERMANENT', remarks: '' }]);
+  expect(await dashboardNames(db, '2026-12-07', 'A', {})).toEqual([{ name: 'JOANNE M. ESTRADA', office: 'HRMO', status: 'PERMANENT', remarks: '', mark: 'A', late: null }]);
   expect((await dashboardNames(db, '2026-12-07', 'UNMARKED', {})).map((n) => n.name)).toEqual(['MARY ANN V. EGTAPEN', 'JOHN RYAN A. LAZARO', 'JENNYVE C. TANGO']);
   expect((await dashboardNames(db, '2026-12-07', 'LATE', {})).map((n) => n.name)).toEqual(['SHARMAINE V. BANAO', 'RONIE LOUISE C. BERMUDEZ']);
   expect(await dashboardNames(db, '2026-12-07', 'A', { statusId: await idOf('employment_statuses', 'JOB ORDER') })).toEqual([]);
   expect(await dashboardNames(db, '2026-12-07', 'A', { officeId: await idOf('offices', 'MSWDO') })).toEqual([]);
+});
+
+test("an Office's whole list shows every Employee of its latest Checklist with their mark", async () => {
+  const all = await dashboardNames(db, '2026-12-07', 'ALL', { officeId: await idOf('offices', 'HRMO') });
+  expect(all).toHaveLength(10);
+  expect(all.find((n) => n.name === 'JOANNE M. ESTRADA')).toMatchObject({ mark: 'A', late: null });
+  expect(all.find((n) => n.name === 'SHARMAINE V. BANAO')).toMatchObject({ mark: 'P', late: 'LATE' });
+  expect(all.filter((n) => n.mark === null)).toHaveLength(3);
 });
 
 test('a date with no Checklists shows zero totals and every Office not checked', async () => {
