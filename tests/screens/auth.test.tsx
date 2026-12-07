@@ -1,6 +1,6 @@
 import { act, cleanup, userEvent } from '@testing-library/react-native';
 import { renderRouter, screen, waitFor } from 'expo-router/testing-library';
-import { createFirstAdmin, logout } from '../../src/data/auth';
+import { confirmRecoveryCode, createFirstAdmin, logout, recoverPassword } from '../../src/data/auth';
 import type { Db } from '../../src/data/db';
 import { migrate, seedIfEmpty } from '../../src/data/schema';
 import { openTestDb } from '../support/nodeDb';
@@ -29,9 +29,13 @@ afterEach(async () => {
 async function withAdmin() {
   await migrate(mockDb);
   await seedIfEmpty(mockDb);
-  await createFirstAdmin(mockDb, { fullName: 'Ana Cruz', username: 'admin', password: 'secret1', confirm: 'secret1' });
+  const r = await createFirstAdmin(mockDb, { fullName: 'Ana Cruz', username: 'admin', password: 'secret1', confirm: 'secret1' });
+  if (!r.ok) throw new Error('expected ok');
+  await confirmRecoveryCode(mockDb, r.adminId);
   await logout(mockDb);
+  return r.recoveryCode;
 }
+const CODE = /^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/;
 
 async function fillAdminForm(password = 'secret1', confirm = password) {
   await user.type(screen.getByLabelText('Full name'), 'Ana Cruz');
@@ -150,4 +154,19 @@ test('a storage error on Log out shows "Could not log out. Try again." and the b
   await user.press(button);
   expect(await screen.findByText('Could not log out. Try again.')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Log out' }).props.accessibilityState?.busy).not.toBe(true);
+});
+
+test('if the app was killed on the Recovery Code screen, the next launch shows a new code and the old one stops working', async () => {
+  await migrate(mockDb);
+  await seedIfEmpty(mockDb);
+  // State a kill leaves: the Admin is logged in, the code's hash is stored and still pending, nothing in memory.
+  const r = await createFirstAdmin(mockDb, { fullName: 'Ana Cruz', username: 'admin', password: 'secret1', confirm: 'secret1' });
+  if (!r.ok) throw new Error('expected ok');
+  await renderRouter('./src/app');
+  expect(await screen.findByText('Your Recovery Code')).toBeTruthy();
+  expect(screen.getByText(CODE).props.children).not.toBe(r.recoveryCode);
+  expect((await recoverPassword(mockDb, { username: 'admin', code: r.recoveryCode, password: 'xyz123', confirm: 'xyz123' })).ok).toBe(false);
+  await user.press(screen.getByRole('button', { name: 'I wrote it down' }));
+  expect(await screen.findByRole('button', { name: /^Date: / })).toBeTruthy();
+  expect(await mockDb.getFirstAsync('SELECT recovery_pending p FROM admins')).toEqual({ p: 0 });
 });

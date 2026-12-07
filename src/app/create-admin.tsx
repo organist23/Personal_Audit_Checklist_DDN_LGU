@@ -23,7 +23,7 @@ export default function CreateAdmin() {
     try {
       const r = await createFirstAdmin(db, form);
       if (!r.ok) return setErrors(r.errors);
-      setPendingCode(r.recoveryCode);
+      setPendingCode({ code: r.recoveryCode, adminId: r.adminId, forName: null });
       await refresh();
     } catch {
       setFailure('Could not save. Try again.');

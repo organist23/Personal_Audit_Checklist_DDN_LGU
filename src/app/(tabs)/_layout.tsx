@@ -19,7 +19,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="dashboard" options={{ title: 'Dashboard', headerShown: false }} />
       <Tabs.Screen name="checklists" options={{ title: 'Checklists', headerShown: false }} />
-      <Tabs.Screen name="account" options={{ title: 'Account' }} />
+      <Tabs.Screen name="account" options={{ title: 'Account', headerShown: false }} />
     </Tabs>
   );
 }
