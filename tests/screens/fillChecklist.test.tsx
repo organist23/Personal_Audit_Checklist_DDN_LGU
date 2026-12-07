@@ -49,12 +49,12 @@ const selected = (label: string, name: string) => btn(label, name).props.accessi
 const disabled = (label: string, name: string) => btn(label, name).props.accessibilityState?.disabled === true;
 const entryOf = async (name: string) => (await getChecklist(mockDb, checklistId)).entries.find((e) => e.name === name)!;
 
-test('the header shows Office, date, time, and marked count', async () => {
+test('the compact header shows Office, then date, time, and marked count on one line', async () => {
   await open();
-  expect(screen.getByText('Date: December 7, 2026 · Time: 8:10 AM')).toBeTruthy();
-  expect(screen.getByText('0 of 10 marked')).toBeTruthy();
+  expect(screen.getByText('December 7, 2026 · 8:10 AM · 0 of 10 marked')).toBeTruthy();
+  expect(within(screen.getByRole('button', { name: 'Change date or time' })).getByText('Change', { exact: true })).toBeTruthy();
   await user.press(btn('Present ✓', JOANNE));
-  expect(screen.getByText('1 of 10 marked')).toBeTruthy();
+  expect(screen.getByText('December 7, 2026 · 8:10 AM · 1 of 10 marked')).toBeTruthy();
 });
 
 test('each Entry shows the sheet columns in order', async () => {
@@ -102,7 +102,7 @@ test('Mark all unmarked Present marks only Entries with no mark', async () => {
   await user.press(screen.getByRole('button', { name: 'Mark all unmarked Present ✓' }));
   expect(selected('Present ✓', JOANNE)).toBe(true);
   expect(selected('TO', RELITA)).toBe(true);
-  expect(screen.getByText('10 of 10 marked')).toBeTruthy();
+  expect(screen.getByText('December 7, 2026 · 8:10 AM · 10 of 10 marked')).toBeTruthy();
 });
 
 test('search and Unmarked only filter the Entry list', async () => {

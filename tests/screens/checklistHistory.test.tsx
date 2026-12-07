@@ -187,7 +187,7 @@ describe('Move a Checklist', () => {
     willPick(new Date(2026, 11, 8, 9, 0));
     await user.press(button('Change date or time'));
     expect(await screen.findByText('Moved to December 8, 2026 · 9:00 AM')).toBeTruthy();
-    expect(screen.getByText('Date: December 8, 2026 · Time: 9:00 AM')).toBeTruthy();
+    expect(screen.getByText(/^December 8, 2026 · 9:00 AM · /)).toBeTruthy();
     expect(await slot()).toEqual({ date: '2026-12-08', time: '09:00' });
   });
 
