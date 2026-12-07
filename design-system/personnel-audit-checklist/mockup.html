@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Personnel Audit Checklist — mockup</title>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--primary:#0F172A;--accent:#0369A1;--bg:#F8FAFC;--card:#fff;--muted:#E8ECF1;--mfg:#475569;--border:#E2E8F0;--red:#DC2626;
+--p:#15803D;--a:#DC2626;--to:#0369A1;--pls:#B45309;--lv:#7E22CE}
+*{box-sizing:border-box}body{margin:0;background:#CBD5E1;font-family:'Atkinson Hyperlegible',sans-serif;color:#020617;display:flex;gap:28px;padding:28px;flex-wrap:wrap;justify-content:center}
+.wrap h2{font-size:14px;color:#334155;margin:0 0 8px;text-align:center}
+.phone{width:360px;height:740px;background:var(--bg);border-radius:28px;border:8px solid #0F172A;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.bar{background:var(--primary);color:#fff;padding:14px 16px}.bar h1{font-size:18px;margin:0}.bar small{color:#CBD5E1}
+.body{flex:1;overflow:auto;padding:12px}
+.nav{display:flex;border-top:1px solid var(--border);background:#fff}.nav div{flex:1;text-align:center;padding:10px 0 12px;font-size:12px;color:var(--mfg)}.nav .on{color:var(--accent);font-weight:700}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px}
+.row{display:flex;justify-content:space-between;align-items:center}
+.chip{display:inline-block;padding:4px 10px;border-radius:999px;background:var(--muted);font-size:13px;margin:0 6px 6px 0}
+.chip.on{background:var(--accent);color:#fff}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.tile{background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center}
+.tile b{display:block;font-size:22px}.tile span{font-size:12px;color:var(--mfg)}
+.k-p b{color:var(--p)}.k-a b{color:var(--a)}.k-to b{color:var(--to)}.k-pls b{color:var(--pls)}.k-lv b{color:var(--lv)}
+.office{font-weight:700}.small{font-size:12px;color:var(--mfg)}
+.counts{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.counts span{font-size:12px;padding:2px 8px;border-radius:6px;background:var(--muted)}
+.emp{background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:8px}
+.emp .nm{font-weight:700;font-size:15px}.emp .st{font-size:12px;color:var(--mfg)}
+.marks{display:flex;gap:6px;margin-top:8px}.marks button{flex:1;min-height:44px;border-radius:8px;border:1.5px solid var(--border);background:#fff;font:700 13px 'Atkinson Hyperlegible';color:#334155}
+.marks .p.on{background:var(--p);border-color:var(--p);color:#fff}.marks .a.on{background:var(--a);border-color:var(--a);color:#fff}
+.marks .to.on{background:var(--to);border-color:var(--to);color:#fff}.marks .pls.on{background:var(--pls);border-color:var(--pls);color:#fff}.marks .lv.on{background:var(--lv);border-color:var(--lv);color:#fff}
+.extra{display:flex;gap:6px;margin-top:6px;font-size:12px;color:var(--mfg);align-items:center}
+.extra .box{border:1px solid var(--border);border-radius:6px;padding:6px 8px;flex:1}
+.btn{display:block;width:100%;min-height:48px;border:0;border-radius:10px;background:var(--accent);color:#fff;font:700 15px 'Atkinson Hyperlegible';margin-top:8px}
+.btn.ghost{background:#fff;color:var(--accent);border:1.5px solid var(--accent)}
+.sticky{position:absolute;left:0;right:0;bottom:52px;padding:10px 12px;background:#fffffff0;border-top:1px solid var(--border);display:flex;gap:8px}
+.sticky .btn{margin:0}
+.prog{height:6px;background:var(--muted);border-radius:3px;margin-top:8px}.prog i{display:block;height:6px;width:40%;background:#7DD3FC;border-radius:3px}
+.no{color:var(--mfg);font-size:13px}.srch{background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:10px;color:var(--mfg);font-size:14px}
+.g2{display:flex;gap:8px;margin-top:8px}.g2 label,.rm{flex:1;font-size:11px;color:var(--mfg);display:block}.rm{margin-top:8px}
+.g2 .box,.rm .box{display:block;border:1px solid var(--border);border-radius:6px;padding:8px;font-size:14px;color:#020617;min-height:36px;margin-top:2px}
+.marks5{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.marks5 button{min-height:44px;border-radius:8px;border:1.5px solid var(--border);background:#fff;font:700 13px 'Atkinson Hyperlegible';color:#334155}
+.marks5 .p.on{background:var(--p);border-color:var(--p);color:#fff}.marks5 .a.on{background:var(--a);border-color:var(--a);color:#fff}.marks5 .to.on{background:var(--to);border-color:var(--to);color:#fff}.marks5 .pls.on{background:var(--pls);border-color:var(--pls);color:#fff}.marks5 .of.on{background:#0F766E;border-color:#0F766E;color:#fff}.marks5 .lv.on{background:var(--lv);border-color:var(--lv);color:#fff}
+.segs{display:flex;margin-top:2px}.seg{flex:1;text-align:center;border:1px solid var(--border);padding:8px 0;font-size:13px;color:#334155;background:#fff}.seg.on{background:var(--primary);color:#fff}
+.sheet{background:#fff;width:1100px;margin:0 auto;padding:18px;font-family:Calibri,Carlito,sans-serif;color:#000}
+.sheet .t{font-size:24px;font-weight:700;text-align:center;margin-bottom:10px}.sheet .h{font-size:14px;font-weight:700;margin:2px 0}
+.sheet table{border-collapse:collapse;width:100%;margin-top:10px}.sheet th{border:1px solid #000;font-size:12px;padding:6px 4px}
+.sheet td{border:1px solid #000;font-size:12px;padding:5px 4px;height:22px}.sheet .c{text-align:center;font-size:15px}.sheet .tn{font-family:'Times New Roman',serif}.sheet .ar{font-family:Arial;font-size:13px}
+.sheet .ds{font-size:13.5px;font-weight:700;margin-top:14px}
+</style></head><body>
+
+<div class="wrap"><h2>1 · Dashboard</h2><div class="phone">
+ <div class="bar"><h1>Dashboard</h1><small>Mon, Dec 7 2026 ▾ · All offices</small></div>
+ <div class="body">
+  <div><span class="chip on">All</span><span class="chip">Permanent</span><span class="chip">Casual</span><span class="chip">Job Order</span></div>
+  <div class="tiles">
+   <div class="tile k-p"><b>412</b><span>Present</span></div><div class="tile k-a"><b>9</b><span>Absent</span></div><div class="tile"><b>14</b><span>Late/UT</span></div>
+   <div class="tile k-to"><b>11</b><span>TO</span></div><div class="tile k-pls"><b>6</b><span>PLS</span></div><div class="tile k-lv"><b>8</b><span>Leave</span></div><div class="tile"><b style="color:#0F766E">3</b><span>Offset</span></div>
+  </div>
+  <div class="small" style="margin-bottom:6px">Per office · latest check today · tap to see names</div>
+  <div class="card"><div class="row"><span class="office">MAYOR'S OFFICE</span><span class="small">8:02 AM</span></div>
+   <div class="counts"><span>P 24</span><span>A 1</span><span>TO 2</span><span>PLS 1</span><span>L 0</span><span>Off 0</span></div></div>
+  <div class="card"><div class="row"><span class="office">HRMO</span><span class="small">8:10 AM</span></div>
+   <div class="counts"><span>P 8</span><span>A 0</span><span>TO 1</span><span>PLS 0</span><span>L 1</span><span>Off 0</span></div></div>
+  <div class="card"><div class="row"><span class="office">GSO</span><span class="small" style="color:var(--red)">Not checked</span></div></div>
+  <div class="card"><div class="row"><span class="office">MSWDO</span><span class="small">8:31 AM · 3 unmarked</span></div>
+   <div class="counts"><span>P 19</span><span>A 2</span><span>TO 0</span><span>PLS 1</span><span>L 0</span><span>Off 0</span></div></div>
+ </div>
+ <div class="nav"><div class="on">Dashboard</div><div>Checklists</div><div>Manage</div><div>Account</div></div>
+</div></div>
+
+<div class="wrap"><h2>2 · Checklist (sheet columns, in order)</h2><div class="phone">
+ <div class="bar"><h1>LGU/Office: HRMO</h1><small>Date: Dec 7, 2026 · Time: 8:10 AM · 4 of 10 marked</small><div class="prog"><i></i></div></div>
+ <div class="body" style="padding-bottom:120px">
+  <div class="srch">🔍 Search name… <span class="chip" style="float:right;margin:0">Unmarked only</span></div>
+  <button class="btn ghost" style="margin:0 0 10px">Mark all unmarked Present ✓</button>
+  <div class="emp"><div class="row"><div><span class="no">1.</span> <span class="nm">JOANNE M. ESTRADA</span></div></div><div class="st">PERMANENT</div>
+   <div class="g2"><label>Time In<span class="box">8:24 AM</span></label><label>Time Out<span class="box">—</span></label></div>
+   <div class="marks5"><button class="p on">☑ Present ✓</button><button class="a">☐ Absent ✗</button><button class="to">☐ TO</button><button class="pls">☐ PLS</button><button class="lv">☐ Leave</button><button class="of">☐ Offset</button></div>
+   <div class="g2"><label>Late / Undertime<span class="segs"><span class="seg">—</span><span class="seg on">Late</span><span class="seg">UT</span></span></label></div>
+   <label class="rm">Remarks<span class="box"></span></label></div>
+  <div class="emp"><div class="row"><div><span class="no">2.</span> <span class="nm">RELITA M. BARAYA</span></div></div><div class="st">PERMANENT</div>
+   <div class="g2"><label>Time In<span class="box">—</span></label><label>Time Out<span class="box">—</span></label></div>
+   <div class="marks5"><button class="p">☐ Present ✓</button><button class="a">☐ Absent ✗</button><button class="to">☐ TO</button><button class="pls">☐ PLS</button><button class="lv on">☑ Leave</button><button class="of">☐ Offset</button></div>
+   <div class="g2"><label>Late / Undertime<span class="segs"><span class="seg on">—</span><span class="seg">Late</span><span class="seg">UT</span></span></label></div>
+   <label class="rm">Remarks<span class="box">Sick leave, 2 days</span></label></div>
+  <div class="emp"><div class="row"><div><span class="no">3.</span> <span class="nm">SHARMAINE V. BANAO</span></div></div><div class="st">JOB ORDER</div>
+   <div class="g2"><label>Time In<span class="box">—</span></label><label>Time Out<span class="box">—</span></label></div>
+   <div class="marks5"><button class="p">☐ Present ✓</button><button class="a">☐ Absent ✗</button><button class="to on">☑ TO</button><button class="pls">☐ PLS</button><button class="lv">☐ Leave</button><button class="of">☐ Offset</button></div>
+   <div class="g2"><label>Late / Undertime<span class="segs"><span class="seg on">—</span><span class="seg">Late</span><span class="seg">UT</span></span></label></div>
+   <label class="rm">Remarks<span class="box">Seminar, Tabuk</span></label></div>
+  <div class="emp"><div class="row"><div><span class="no">4.</span> <span class="nm">RONIE LOUISE C. BERMUDEZ</span></div></div><div class="st">JOB ORDER</div>
+   <div class="g2"><label>Time In<span class="box">—</span></label><label>Time Out<span class="box">—</span></label></div>
+   <div class="marks5"><button class="p">☐ Present ✓</button><button class="a">☐ Absent ✗</button><button class="to">☐ TO</button><button class="pls">☐ PLS</button><button class="lv">☐ Leave</button><button class="of">☐ Offset</button></div>
+   <div class="g2"><label>Late / Undertime<span class="segs"><span class="seg on">—</span><span class="seg">Late</span><span class="seg">UT</span></span></label></div>
+   <label class="rm">Remarks<span class="box"></span></label></div>
+ </div>
+ <div class="sticky"><button class="btn">Save</button><button class="btn ghost">Export ▾</button></div>
+ <div class="nav"><div>Dashboard</div><div class="on">Checklists</div><div>Manage</div><div>Account</div></div>
+</div></div>
+
+<div class="wrap"><h2>3 · Checklists (browse + export)</h2><div class="phone">
+ <div class="bar"><h1>Checklists</h1><small>Office: All ▾ · Date: Dec 2026 ▾</small></div>
+ <div class="body">
+  <button class="btn" style="margin:0 0 12px">+ New checklist (pick office)</button>
+  <div class="card"><div class="row"><span class="office">HRMO</span><span class="small">Dec 7 · 8:10 AM</span></div><div class="small">10 employees · 4 marked · edited by kguimba 8:15 AM</div></div>
+  <div class="card"><div class="row"><span class="office">MAYOR'S OFFICE</span><span class="small">Dec 7 · 8:02 AM</span></div><div class="small">28 employees · all marked</div></div>
+  <div class="card"><div class="row"><span class="office">MAYOR'S OFFICE</span><span class="small">Dec 4 · 1:05 PM</span></div><div class="small">28 employees · all marked</div></div>
+  <div class="card" style="border-color:var(--accent)"><div class="office" style="margin-bottom:6px">Export Dec 7 · HRMO</div>
+   <button class="btn ghost" style="margin-top:0">Excel (.xlsx) → Share</button><button class="btn ghost">PDF → Print / Share</button>
+   <button class="btn ghost">All offices, one workbook</button></div>
+ </div>
+ <div class="nav"><div>Dashboard</div><div class="on">Checklists</div><div>Manage</div><div>Account</div></div>
+</div></div>
+<div class="wrap" style="flex-basis:100%"><h2>4 · Export preview (Excel / PDF, Landscape Legal) — copies the HRMO tab</h2>
+<div class="sheet"><div class="t">LGU EMPLOYEES DAILY ATTENDANCE MONITORING SHEET</div>
+<div class="h">LGU/Office: HRMO</div><div class="h">Date: December 7, 2026</div><div class="h">Time : 8:10 AM</div>
+<table><tr><th>No.</th><th>Name of Employee</th><th>Employment status</th><th>Time In</th><th>Time Out</th><th>Present ✓</th><th>Absent ✗</th><th>Late / Undertime</th><th>TO</th><th>PLS</th><th>Leave</th><th>Offset</th><th>Remarks</th></tr><tr><td class="c">1</td><td class="tn">JOANNE M. ESTRADA</td><td class="tn">PERMANENT</td><td class="c ar">8:24 AM</td><td class="c ar"></td><td class="c">☑</td><td class="c">☐</td><td class="c">Late</td><td class="c">☐</td><td class="c">☐</td><td class="c">☐</td><td class="c">☐</td><td></td></tr><tr><td class="c">2</td><td class="tn">RELITA M. BARAYA</td><td class="tn">PERMANENT</td><td class="c ar"></td><td class="c ar"></td><td class="c">☐</td><td class="c">☐</td><td class="c"></td><td class="c">☐</td><td class="c">☐</td><td class="c">☑</td><td class="c">☐</td><td>Sick leave, 2 days</td></tr><tr><td class="c">3</td><td class="tn">SHARMAINE V. BANAO</td><td class="tn">JOB ORDER</td><td class="c ar"></td><td class="c ar"></td><td class="c">☐</td><td class="c">☐</td><td class="c"></td><td class="c">☑</td><td class="c">☐</td><td class="c">☐</td><td class="c">☐</td><td>Seminar, Tabuk</td></tr><tr><td class="c">4</td><td class="tn">RONIE LOUISE C. BERMUDEZ</td><td class="tn">JOB ORDER</td><td class="c ar"></td><td class="c ar"></td><td class="c">☐</td><td class="c">☐</td><td class="c"></td><td class="c">☐</td><td class="c">☐</td><td class="c">☐</td><td class="c">☐</td><td></td></tr><tr><td class="c">5</td><td class="tn">REZABEL M. CAGA</td><td class="tn">JOB ORDER</td><td class="c ar">7:58 AM</td><td class="c ar"></td><td class="c">☑</td><td class="c">☐</td><td class="c"></td><td class="c">☐</td><td class="c">☐</td><td class="c">☐</td><td class="c">☐</td><td></td></tr><tr><td class="c">6</td><td class="tn">SHAENA S. CATBAGAN</td><td class="tn">JOB ORDER</td><td class="c ar">8:01 AM</td><td class="c ar"></td><td class="c">☑</td><td class="c">☐</td><td class="c"></td><td class="c">☐</td><td class="c">☐</td><td class="c">☐</td><td class="c">☐</td><td></td></tr><tr><td class="c">7</td><td class="tn">MARIE JOY B. DUGAYSAN</td><td class="tn">JOB ORDER</td><td class="c ar"></td><td class="c ar"></td><td class="c">☐</td><td class="c">☐</td><td class="c"></td><td class="c">☐</td><td class="c">☑</td><td class="c">☐</td><td class="c">☐</td><td>Bank, 10-11 AM</td></tr>
+<tr><td class="c">…</td><td colspan="12" class="tn">(remaining employees)</td></tr></table>
+<div class="ds">Daily Summary</div>
+<table style="width:60%"><tr><th>Total Employees</th><th>Present</th><th>Absent</th><th>Late</th><th>TO</th><th>PLS</th><th>On Leave</th><th>Offset</th></tr>
+<tr><td class="c">10</td><td class="c">3</td><td class="c">0</td><td class="c">1</td><td class="c">1</td><td class="c">1</td><td class="c">1</td><td class="c">0</td></tr></table></div></div>
+</body></html>
