@@ -39,6 +39,17 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "2e5c1a43-1145-458e-9be3-8e8653ff93a7"
+      }
+    },
+    "owner": "keiphil"
   }
 }
