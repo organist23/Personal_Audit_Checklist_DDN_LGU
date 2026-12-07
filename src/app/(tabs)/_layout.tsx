@@ -2,7 +2,7 @@ import { Tabs } from 'expo-router';
 import { headerOptions } from '../../ui/nav';
 import { theme } from '../../ui/theme';
 
-// Text-only tabs, as in mockup.html. Dashboard and Manage arrive in Phases 2 and 4.
+// Text-only tabs, as in mockup.html. Manage arrives in Phase 4.
 export default function TabsLayout() {
   return (
     <Tabs
@@ -17,6 +17,7 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: theme.color.background },
       }}
     >
+      <Tabs.Screen name="dashboard" options={{ title: 'Dashboard', headerShown: false }} />
       <Tabs.Screen name="checklists" options={{ title: 'Checklists', headerShown: false }} />
       <Tabs.Screen name="account" options={{ title: 'Account' }} />
     </Tabs>

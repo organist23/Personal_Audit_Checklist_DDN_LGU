@@ -4,13 +4,12 @@ import { useCallback, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { listActiveOffices, startChecklist } from '../../../data/checklists';
 import { useSession } from '../../../data/DbProvider';
-import { formatDate, formatTime, nowManila } from '../../../time';
+import { formatDate, formatTime, nowManila, toHm, toYmd } from '../../../time';
 import { Button } from '../../../ui/Button';
 import { ui } from '../../../ui/styles';
 import { theme } from '../../../ui/theme';
 
 type Office = { id: number; name: string; employeeCount: number };
-const pad = (n: number) => String(n).padStart(2, '0');
 
 export default function NewChecklist() {
   const { db } = useSession();
@@ -42,8 +41,8 @@ export default function NewChecklist() {
         if (event.type !== 'set' || !value) return;
         setWhen((w) =>
           mode === 'date'
-            ? { ...w, date: `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}` }
-            : { ...w, time: `${pad(value.getHours())}:${pad(value.getMinutes())}` },
+            ? { ...w, date: toYmd(value) }
+            : { ...w, time: toHm(value) },
         );
       },
     });

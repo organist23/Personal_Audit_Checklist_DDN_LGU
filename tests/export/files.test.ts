@@ -2,7 +2,7 @@ import { strFromU8, unzipSync } from 'fflate';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import type { Checklist } from '../../src/data/checklists';
-import { printFile, shareFile, writePdf, writeXlsx } from '../../src/export/files';
+import { printFile, shareFile, writeAllPdf, writeAllXlsx, writePdf, writeXlsx } from '../../src/export/files';
 
 // Native modules are the outer boundary: record what the app asks of them.
 const mockFiles: { uri: string; created?: object; written?: Uint8Array | string; writeOptions?: object; movedTo?: string; moveOptions?: object }[] = [];
@@ -71,4 +71,13 @@ test('sharing passes the file type so Android lists Gmail, Messenger, and Drive'
 test('printing opens the print dialog with the PDF file', async () => {
   await printFile('file:///cache/HRMO_2026-12-07_0810.pdf');
   expect(Print.printAsync).toHaveBeenCalledWith({ uri: 'file:///cache/HRMO_2026-12-07_0810.pdf' });
+});
+
+test('All-Offices exports are named All-Offices_<date>', async () => {
+  const xlsx = await writeAllXlsx('2026-12-07', [hrmo, { ...hrmo, id: 2, officeName: 'MSWDO' }]);
+  expect(xlsx).toBe('file:///cache/All-Offices_2026-12-07.xlsx');
+  const files = unzipSync(mockFiles.find((m) => m.uri === xlsx)!.written as Uint8Array);
+  expect(files['xl/worksheets/sheet2.xml']).toBeDefined();
+  expect(await writeAllPdf('2026-12-07', [hrmo])).toBe('file:///cache/All-Offices_2026-12-07.pdf');
+  expect((Print.printToFileAsync as jest.Mock).mock.calls[0][0]).toMatchObject({ width: 1008, height: 612, base64: true });
 });

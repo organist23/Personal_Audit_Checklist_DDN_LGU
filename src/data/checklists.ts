@@ -87,6 +87,17 @@ export async function getChecklist(db: Db, id: number): Promise<Checklist> {
   return { ...c, entries };
 }
 
+// The latest Checklist of each Office on the date, in Office order (All-Offices export, US-15).
+export async function latestChecklists(db: Db, date: string): Promise<Checklist[]> {
+  const ids = await db.getAllAsync<{ id: number }>(
+    `SELECT c.id FROM checklists c JOIN offices o ON o.id = c.office_id
+     WHERE c.date = ? AND c.time = (SELECT MAX(c2.time) FROM checklists c2 WHERE c2.office_id = c.office_id AND c2.date = c.date)
+     ORDER BY o.sort_order`,
+    date,
+  );
+  return Promise.all(ids.map((r) => getChecklist(db, r.id)));
+}
+
 export async function saveEntries(
   db: Db,
   checklistId: number,
@@ -108,4 +119,60 @@ export async function saveEntries(
     await db.runAsync('UPDATE checklists SET edited_by = ?, edited_at = ? WHERE id = ?', adminId, new Date().toISOString(), checklistId);
   });
   return { ok: true };
+}
+
+export type ChecklistRow = {
+  id: number;
+  officeName: string;
+  date: string;
+  time: string;
+  employeeCount: number;
+  markedCount: number;
+  editedBy: string | null;
+  editedAt: string | null;
+};
+
+export function listChecklists(db: Db, filter: { officeId?: number; date?: string }): Promise<ChecklistRow[]> {
+  return db.getAllAsync<ChecklistRow>(
+    `SELECT c.id, o.name AS officeName, c.date, c.time, COUNT(n.id) AS employeeCount, COUNT(n.mark) AS markedCount,
+            a.full_name AS editedBy, c.edited_at AS editedAt
+     FROM checklists c JOIN offices o ON o.id = c.office_id LEFT JOIN entries n ON n.checklist_id = c.id
+     LEFT JOIN admins a ON a.id = c.edited_by
+     WHERE (? IS NULL OR c.office_id = ?) AND (? IS NULL OR c.date = ?)
+     GROUP BY c.id ORDER BY c.date DESC, c.time DESC, o.sort_order`,
+    filter.officeId ?? null, filter.officeId ?? null, filter.date ?? null, filter.date ?? null,
+  );
+}
+
+const SLOT_TAKEN = 'This Office already has a Checklist at that date and time.' as const;
+
+export async function moveChecklist(
+  db: Db,
+  id: number,
+  date: string,
+  time: string,
+  adminId: number,
+): Promise<{ ok: true } | { ok: false; error: typeof SLOT_TAKEN }> {
+  let taken = false;
+  await writeTx(db, async () => {
+    taken = !!(await db.getFirstAsync(
+      'SELECT 1 FROM checklists WHERE office_id = (SELECT office_id FROM checklists WHERE id = ?) AND date = ? AND time = ? AND id <> ?',
+      id, date, time, id,
+    ));
+    // A move is an edit (US-11), so it updates last edited by / at.
+    if (!taken) {
+      await db.runAsync(
+        'UPDATE checklists SET date = ?, time = ?, edited_by = ?, edited_at = ? WHERE id = ?',
+        date, time, adminId, new Date().toISOString(), id,
+      );
+    }
+  });
+  return taken ? { ok: false, error: SLOT_TAKEN } : { ok: true };
+}
+
+// Permanent Delete: Entries go with it (ON DELETE CASCADE).
+export async function deleteChecklist(db: Db, id: number): Promise<void> {
+  await writeTx(db, async () => {
+    await db.runAsync('DELETE FROM checklists WHERE id = ?', id);
+  });
 }

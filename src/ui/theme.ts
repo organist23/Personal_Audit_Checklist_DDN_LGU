@@ -12,6 +12,8 @@ export const theme = {
     muted: '#E8ECF1',
     mutedForeground: '#475569',
     border: '#E2E8F0',
+    // primary at 50%, behind bottom sheets.
+    scrim: 'rgba(15, 23, 42, 0.5)',
     destructive: '#DC2626',
     onDestructive: '#FFFFFF',
     mark: {
