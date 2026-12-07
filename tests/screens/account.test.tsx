@@ -1,6 +1,7 @@
 import { act, cleanup, userEvent } from '@testing-library/react-native';
 import { renderRouter, screen, within } from 'expo-router/testing-library';
 import { Alert } from 'react-native';
+import { startChecklist } from '../../src/data/checklists';
 import { confirmRecoveryCode, createAdmin, createFirstAdmin, login, setArchived } from '../../src/data/auth';
 import type { Db } from '../../src/data/db';
 import { migrate, seedIfEmpty } from '../../src/data/schema';
@@ -175,4 +176,43 @@ test('Restore asks first, Cancel changes nothing, Restore lets that Admin log in
   await answer('Restore');
   expect(await card('carla').findByRole('button', { name: 'Archive' })).toBeTruthy();
   expect(await canLogIn('carla', 'carlapass')).toBe(true);
+});
+
+describe('with unsaved marks on a Checklist', () => {
+  // Showing another Admin's Recovery Code closes the tabs, and the Checklist with them.
+  async function markThenOpenAccount() {
+    const o: any = await mockDb.getFirstAsync("SELECT id FROM offices WHERE name = 'HRMO'");
+    const r = await startChecklist(mockDb, o.id, '2026-12-07', '08:10');
+    if (!r.ok) throw new Error(r.error);
+    await renderRouter('./src/app', { initialUrl: `/checklists/${r.checklistId}` });
+    await user.press(await screen.findByRole('button', { name: 'Present ✓, JOANNE M. ESTRADA' }));
+    await user.press(screen.getByLabelText(/^Account, tab/));
+    await screen.findByTestId('admin-ben');
+  }
+
+  test('New Admin asks "Discard changes?" and Cancel creates no Admin', async () => {
+    await markThenOpenAccount();
+    await press('+ New Admin');
+    await user.type(await screen.findByLabelText('Full name'), 'Dan Lim');
+    await user.type(screen.getByLabelText('Username'), 'dan');
+    await user.type(screen.getByLabelText('Password'), 'danpass1');
+    await user.type(screen.getByLabelText('Confirm password'), 'danpass1');
+    await press('Save');
+    expect(alert).toHaveBeenCalledWith('Discard changes?', 'Marks you have not saved will be lost.', expect.any(Array));
+    await answer('Cancel');
+    expect(await mockDb.getFirstAsync("SELECT 1 FROM admins WHERE username = 'dan'")).toBeNull();
+  });
+
+  test('Reset password warns that unsaved marks will be lost', async () => {
+    await markThenOpenAccount();
+    await user.press(card('ben').getByRole('button', { name: 'Reset password' }));
+    await user.type(await screen.findByLabelText('New password'), 'newben1');
+    await user.type(screen.getByLabelText('Confirm new password'), 'newben1');
+    await press('Save');
+    expect(alert).toHaveBeenCalledWith(
+      'Reset the password of Ben Reyes?',
+      'Their old password and Recovery Code stop working. Marks you have not saved will be lost.',
+      expect.any(Array),
+    );
+  });
 });

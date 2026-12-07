@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, Text } from 'react-native';
+import { Alert, KeyboardAvoidingView, ScrollView, Text } from 'react-native';
 import { createAdmin, type AdminInput } from '../../../data/auth';
 import { useSession } from '../../../data/DbProvider';
 import { Button } from '../../../ui/Button';
@@ -7,7 +7,7 @@ import { ui } from '../../../ui/styles';
 import { TextField } from '../../../ui/TextField';
 
 export default function NewAdmin() {
-  const { db, setPendingCode } = useSession();
+  const { db, setPendingCode, unsaved } = useSession();
   const [form, setForm] = useState<AdminInput>({ fullName: '', username: '', password: '', confirm: '' });
   const [errors, setErrors] = useState<Partial<Record<keyof AdminInput, string>>>({});
   const [saving, setSaving] = useState(false);
@@ -33,6 +33,15 @@ export default function NewAdmin() {
     }
   }
 
+  // The new Admin's Recovery Code closes the tabs, which skips the Checklist's own "Discard changes?" guard.
+  function confirmSave() {
+    if (!unsaved.current) return save();
+    Alert.alert('Discard changes?', 'Marks you have not saved will be lost.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Discard', style: 'destructive', onPress: save },
+    ]);
+  }
+
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <ScrollView contentContainerStyle={ui.screen} keyboardShouldPersistTaps="handled">
@@ -41,7 +50,7 @@ export default function NewAdmin() {
         <TextField label="Password" value={form.password} onChangeText={set('password')} error={errors.password} secureTextEntry />
         <TextField label="Confirm password" value={form.confirm} onChangeText={set('confirm')} error={errors.confirm} secureTextEntry />
         {!!failure && <Text style={ui.error} accessibilityLiveRegion="polite">{failure}</Text>}
-        <Button label="Save" onPress={save} loading={saving} />
+        <Button label="Save" onPress={confirmSave} loading={saving} />
       </ScrollView>
     </KeyboardAvoidingView>
   );

@@ -8,7 +8,7 @@ import { ui } from '../../../ui/styles';
 import { TextField } from '../../../ui/TextField';
 
 export default function ResetPassword() {
-  const { db, setPendingCode } = useSession();
+  const { db, setPendingCode, unsaved } = useSession();
   const id = Number(useLocalSearchParams<{ id: string }>().id);
   const [name, setName] = useState<string | null>(null);
   const [password, setPassword] = useState('');
@@ -42,8 +42,10 @@ export default function ResetPassword() {
     }
   }
 
+  // The Recovery Code that follows closes the tabs, and any Checklist with unsaved marks with them.
   function confirmReset() {
-    Alert.alert(`Reset the password of ${name}?`, 'Their old password and Recovery Code stop working.', [
+    const lost = unsaved.current ? ' Marks you have not saved will be lost.' : '';
+    Alert.alert(`Reset the password of ${name}?`, `Their old password and Recovery Code stop working.${lost}`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Reset', style: 'destructive', onPress: reset },
     ]);
