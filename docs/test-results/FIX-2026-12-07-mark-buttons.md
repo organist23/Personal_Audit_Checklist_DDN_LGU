@@ -17,4 +17,4 @@ Full E2E run: no, look-only change
 
 - Header band: title 18 → 16, "Change" button beside the title (screen reader still says "Change date or time"), date · time · marked count on one line.
 - Integration: `the compact header shows Office, then date, time, and marked count on one line` plus the updated 10-of-10 and history date checks RED (3 failed) then GREEN.
-- E2E: user's Expo Go visual check: pending.
+- E2E: user's Expo Go visual check, 2026-12-07: pass.
