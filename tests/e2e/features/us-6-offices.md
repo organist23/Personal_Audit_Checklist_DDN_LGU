@@ -3,7 +3,7 @@
 Logged in. This script changes the Offices: run it after US-9 to US-16.
 
 1. Manage tab → "Offices".
-   - Expect: buttons Employees, Offices, Statuses and Active, Archived. "+ New Office", then 21 Office cards, HRMO first, each with "Rename" and "Archive".
+   - Expect: buttons Employees, Offices, Statuses and Active, Archived. "+ New Office", then 26 Office cards, HRMO first, each with "Rename" and "Archive".
 2. "+ New Office", Name empty, Save.
    - Expect: "Name is required".
 3. Name `mswdo`, Save.
